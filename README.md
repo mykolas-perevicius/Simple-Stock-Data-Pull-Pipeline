@@ -32,7 +32,7 @@ python pipeline.py report
 python pipeline.py changes
 ```
 
-Open `report.html` in a browser. All data, styles, charts and search code are embedded. Search by ticker, sector or industry to filter the table. Charts always cover the full snapshot. The report works offline and switches to stacked rows on narrow screens.
+Open `report.html` in a browser. All data, styles, charts and search code are embedded. Search by ticker, sector or industry to filter the table. Search leaves the charts unchanged. The report works offline and switches to stacked rows on narrow screens.
 
 The changes command compares the last two completed downloads, including newly available and absent symbols. A missing symbol could have failed or been removed from the input. Monetary differences are shown only when the currency matches. With just one run, download again when you want a comparison.
 
@@ -44,6 +44,28 @@ python pipeline.py changes --database portfolio.csv.sqlite3
 ```
 
 Each run has a distinct ID and UTC start time, including runs on the same day. The `history` table holds one row per run and symbol. Join `history.run_id` to `snapshots.id` for timestamps and failure counts. An interruption leaves the previous completed snapshot visible. A completed run with failures includes only successful symbols. Resuming fills in recovered symbols under the same ID. Use a fresh download to populate new fields for results saved by earlier versions.
+
+### Comparing snapshots and prices
+
+The opening paragraph compares the last two completed runs. It counts revenue changes only for matching statement currencies and period types. It also shows up to two of the largest market value changes by absolute percentage when the quote date advanced and the quote currency stayed the same. A first run has no comparison.
+
+Choose two to five distinct symbols. The chart uses the last 63 completed exchange sessions as of the run's UTC start. It rebases Yahoo Finance adjusted closes to 100 on the first shared date and stops at the last shared date. The closing index is in each symbol's local currency, with no FX adjustment. The chart needs two shared observations. Yahoo supplies the split and dividend adjustments. Raw closes are never substituted.
+
+- Maximum drawdown is the largest percentage drop from a previous peak within the displayed window.
+- Volatility uses the sample standard deviation of daily fractional returns, displayed as a percentage without annualization. It requires three closes.
+- Identical duplicates collapse. Conflicting or missing closes leave gaps and suppress both risk measures within the affected window. A missing final session is marked late.
+- Exchange calendars handle time zones, holidays and early closes. See `prices.EXCHANGES` for the supported Yahoo venue codes. US equities use the NYSE session schedule. Unsupported venues and mismatched or unknown price currencies have no comparison series.
+- A statement over 450 days old is marked late. Quotes before the last expected session are late, with a five-calendar-day threshold when no calendar is available. These are checks relative to snapshot time. The offline file does not update itself.
+
+### Independent check
+
+Run the following against a database populated by this version. Substitute the symbols selected in the page, or omit them for the default pair.
+
+```bash
+python audit.py stocks.csv.sqlite3 AAPL MSFT
+```
+
+The separate script reads SQLite directly and prints unrounded JSON. It recomputes margins, fiscal growth, totals, summary changes, indexed closes, drawdown and volatility. Ratios are fractions. The report rounds them for display. Operating income, both fiscal revenue inputs and dated adjusted closes are saved with each observation. Older checkpoints lack those inputs. A fresh run collects them.
 
 ### Reading the figures
 
@@ -77,7 +99,7 @@ python pipeline.py --input tickers.csv --output portfolio.csv
 
 Spaces around symbols are trimmed. Symbols are uppercased and duplicates are fetched once, in first-seen order. Blank symbols are rejected. Use an existing output directory and one process per output file.
 
-- **After an interruption**, rerun the same command. The pipeline reuses successful rows from `portfolio.csv.sqlite3` and tries failed and unprocessed symbols. Keep the same input order and output path. A different list requires a different output path or `--fresh`.
+- **After an interruption**, rerun the same command. The pipeline reuses successful rows from `portfolio.csv.sqlite3` and skips exhausted failures until you explicitly use `--resume`. If a stop happened just after the last database commit, use `--resume` to avoid starting a fresh run. Keep the same input order and output path. A different list requires a different output path or `--fresh`.
 - **After completion**, check `portfolio.failures.csv` for symbols and reasons. To retry only failures, run `python pipeline.py --input tickers.csv --output portfolio.csv --resume`. Recovered symbols disappear from the report.
 - **To refresh all fundamentals**, run the original command again after completion. Use `--fresh` to discard an unfinished checkpoint and start over. Reused rows may be older than newly fetched rows.
 
@@ -95,9 +117,9 @@ Run `python pipeline.py --help` for all options.
 | `--backoff SECONDS` | 2 | First retry wait, doubling up to 60 seconds |
 | `--currency CODE` | No specific currency | Require one three-letter code such as USD |
 
-Both waits must be positive and at most 60 seconds. Requests run serially. At the default rate, 5,000 symbols with three requests each take at least about 4 hours 10 minutes. Yahoo may throttle requests or return incomplete data.
+Both waits must be positive and at most 60 seconds. Requests run serially. At the default rate, 5,000 symbols with four requests each take at least about 5 hours 33 minutes. Yahoo may throttle requests or return incomplete data.
 
-The pipeline rereads the finished CSV and reports row count against unique input symbols, missing or unexpected symbols, duplicates and blank fields. It checks statement currency codes stored in the checkpoint and reports counts by code. Missing, malformed or mixed codes fail validation. The format check requires three uppercase letters and does not verify ISO membership. No conversion is performed. Currency issues leave the rows in place. Use `--fresh` to fetch those rows again.
+The pipeline rereads the finished CSV and reports row count against unique input symbols, missing or unexpected symbols, duplicates and blank fields. It checks statement currency codes stored in the checkpoint and reports counts by code. Missing, malformed or mixed codes fail validation. Codes must match the pinned ISO 4217 list, excluding XXX and XTS. No conversion is performed. Currency issues leave the rows in place. Use `--fresh` to fetch those rows again.
 
 Exit status 0 means all checks passed. Status 1 means incomplete coverage or a failed data check, 2 means a usage or file error, and 130 means a keyboard interrupt.
 
@@ -107,4 +129,14 @@ Exit status 0 means all checks passed. Status 1 means incomplete coverage or a f
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the same tests on pushes and pull requests. They use recorded and invented responses and temporary files, including a 5,000-symbol interruption and restart.
+The local suite includes recorded responses. GitHub Actions sets `SYNTHETIC_ONLY=1` to use invented data only. Tests include a 5,000-symbol restart and abrupt writer termination during database and CSV operations. Two separate CSV replacements are not a single transaction. If interrupted, rerun to regenerate both exports before reading them.
+
+To exercise the local HTML in Playwright's Chromium, WebKit and Firefox at 402 × 874 and desktop width, run
+
+```bash
+python -m pip install playwright==1.56.0
+python -m playwright install --with-deps chromium firefox webkit
+python browser_test.py
+```
+
+The browser test creates two snapshots with invented data, blocks HTTP requests and checks the displayed numbers against the independent script.

@@ -1,8 +1,9 @@
 """Completed observations live in the same database as their checkpoint."""
 
-import re
 from datetime import UTC, datetime
 from typing import NamedTuple
+
+from iso4217 import Currency
 
 
 class Stock(NamedTuple):
@@ -22,10 +23,14 @@ class Stock(NamedTuple):
     growth_start: str = ""
     growth_end: str = ""
     period: str = ""
+    operating_income: float | None = None
+    annual_old: float | None = None
+    annual_new: float | None = None
+    prices: str = "{}"
 
 
 def currency(code):
-    return bool(re.fullmatch("[A-Z]{3}", code or ""))
+    return code in Currency.__members__ and code not in {"XXX", "XTS"}
 
 
 def start(db, reuse):
@@ -34,6 +39,14 @@ def start(db, reuse):
     )
     db.execute(
         "CREATE TABLE IF NOT EXISTS history (run_id INTEGER, symbol TEXT, statement_date TEXT, revenue REAL, sector TEXT, industry TEXT, currency TEXT, net_income REAL, net_margin REAL, operating_margin REAL, market_cap REAL, quote_currency TEXT, quote_date TEXT, growth REAL, growth_start TEXT, growth_end TEXT, period TEXT, PRIMARY KEY(run_id, symbol))"
+    )
+    fields = {r[1] for r in db.execute("PRAGMA table_info(history)")}
+    for name in ("operating_income", "annual_old", "annual_new", "prices"):
+        if name not in fields:
+            kind = "TEXT DEFAULT '{}'" if name == "prices" else "REAL"
+            db.execute(f"ALTER TABLE history ADD COLUMN {name} {kind}")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS missing (run_id INTEGER,symbol TEXT,reason TEXT,PRIMARY KEY(run_id,symbol))"
     )
     db.execute("CREATE TABLE IF NOT EXISTS active (run_id INTEGER PRIMARY KEY)")
     if reuse and db.execute("SELECT 1 FROM active").fetchone():
@@ -50,6 +63,11 @@ def now():
 
 def finish(db, rows, failures):
     (run_id,) = db.execute("SELECT run_id FROM active").fetchone()
+    db.execute("DELETE FROM missing WHERE run_id=?", (run_id,))
+    db.execute(
+        "INSERT INTO missing SELECT ?,symbol,error FROM results WHERE error IS NOT NULL",
+        (run_id,),
+    )
     placeholders = ",".join("?" for _ in Stock._fields)
     db.executemany(
         f"INSERT OR REPLACE INTO history VALUES (?,{placeholders})",
@@ -86,7 +104,7 @@ def changes(runs):
     moved = False
     for symbol in sorted(before.keys() | after.keys()):
         a, b = before.get(symbol), after.get(symbol)
-        if a == b:
+        if a and b and a[:16] == b[:16]:
             continue
         moved = True
         if not a or not b:
@@ -95,7 +113,7 @@ def changes(runs):
         print(
             f"{symbol} · Yahoo Finance · statements {a.statement_date} → {b.statement_date}, quotes {a.quote_date or '—'} → {b.quote_date or '—'}"
         )
-        for field in Stock._fields[1:]:
+        for field in Stock._fields[1:16]:
             old, new = getattr(a, field), getattr(b, field)
             if old == new:
                 continue

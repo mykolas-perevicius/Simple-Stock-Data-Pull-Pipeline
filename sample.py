@@ -27,7 +27,12 @@ def stock(symbol, data):
 
 
 def sample():
-    return {s: stock(s, data) for s, data in recorded().items()}
+    path = ROOT / "tests" / "fixtures" / f"adjusted-{DATE}.json"
+    prices = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        s: stock(s, data)._replace(prices=json.dumps(prices[s]))
+        for s, data in recorded().items()
+    }
 
 
 if __name__ == "__main__":

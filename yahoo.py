@@ -3,6 +3,8 @@
 import logging
 import math
 import time
+from datetime import UTC, datetime
+from urllib.parse import quote as encode
 
 import pandas as pd
 from curl_cffi.requests import Session
@@ -10,6 +12,7 @@ from yahooquery import Ticker
 from yahooquery.session_management import setup_session
 
 from history import Stock, currency
+from prices import daily, market_date
 
 
 class PacedSession(Session):
@@ -31,12 +34,14 @@ class MissingData(Exception):
 
 
 def clean(value):
-    return "" if pd.isna(value) else str(value).strip()
+    return value.strip() if isinstance(value, str) else ""
 
 
 def number(value):
     if isinstance(value, dict):
         value = value.get("raw")
+    if isinstance(value, bool):
+        return None
     try:
         result = float(value)
     except (ValueError, TypeError, OverflowError):
@@ -54,10 +59,10 @@ def sales(row):
 
 def annual_growth(frame, code):
     if "periodType" not in frame or not currency(code):
-        return None, "", ""
+        return None, "", "", None, None
     annual = frame[frame.periodType == "12M"].sort_values("asOfDate")
     if len(annual) < 2:
-        return None, "", ""
+        return None, "", "", None, None
     a, b = annual.iloc[-2], annual.iloc[-1]
     old, new = sales(a), sales(b)
     if (
@@ -67,8 +72,14 @@ def annual_growth(frame, code):
         or not 350 <= (b.asOfDate - a.asOfDate).days <= 380
         or any(clean(r.get("currencyCode")) != code for r in (a, b))
     ):
-        return None, "", ""
-    return new / old - 1, a.asOfDate.date().isoformat(), b.asOfDate.date().isoformat()
+        return None, "", "", None, None
+    return (
+        new / old - 1,
+        a.asOfDate.date().isoformat(),
+        b.asOfDate.date().isoformat(),
+        old,
+        new,
+    )
 
 
 def parse(symbol, income, profiles, price=None):
@@ -82,7 +93,14 @@ def parse(symbol, income, profiles, price=None):
     frame = frame.dropna(subset=["asOfDate"])
     if frame.empty:
         raise MissingData("no dated statement for symbol")
-    latest = frame.sort_values("asOfDate").iloc[-1]
+    choices = frame[frame.asOfDate == frame.asOfDate.max()]
+    if "currencyCode" in choices and choices.currencyCode.nunique(dropna=False) > 1:
+        raise MissingData("ambiguous statement currency")
+    if "periodType" in choices and (choices.periodType == "TTM").any():
+        choices = choices[choices.periodType == "TTM"]
+    if len(choices.drop_duplicates()) > 1:
+        raise MissingData("conflicting statements")
+    latest = choices.iloc[-1]
     revenue = sales(latest)
     if revenue is None:
         raise MissingData("missing revenue")
@@ -97,11 +115,10 @@ def parse(symbol, income, profiles, price=None):
     net = number(latest.get("NetIncome"))
     operating = number(latest.get("OperatingIncome"))
     quote = price.get(symbol) if isinstance(price, dict) else None
-    if not isinstance(quote, dict):
+    if not isinstance(quote, dict) or quote.get("symbol", symbol) != symbol:
         quote = {}
-    quote_date = clean(quote.get("regularMarketTime"))[:10]
-    if pd.isna(pd.to_datetime(quote_date, errors="coerce")):
-        quote_date = ""
+    quote_date = market_date(quote)
+    growth, start, end, old, new = annual_growth(frame, code)
     return Stock(
         symbol,
         latest.asOfDate.date().isoformat(),
@@ -115,13 +132,19 @@ def parse(symbol, income, profiles, price=None):
         number(quote.get("marketCap")),
         clean(quote.get("currency")),
         quote_date,
-        *annual_growth(frame, code),
+        growth,
+        start,
+        end,
         clean(latest.get("periodType")),
+        operating,
+        old,
+        new,
     )
 
 
 class Yahoo:
     def __init__(self, session):
+        self.as_of = datetime.now(UTC).isoformat()
         self.session = session
         self.ticker = None
 
@@ -135,13 +158,35 @@ class Yahoo:
             income = self.ticker.income_statement(frequency="a")
             profiles = self.ticker.asset_profile
             try:
+                self.ticker.formatted = True
                 price = self.ticker.price
             except Exception as exc:  # noqa: BLE001 - optional quote must not discard statements
                 logging.getLogger(__name__).warning(
                     "Price unavailable for %s (%s)", symbol, type(exc).__name__
                 )
                 price = None
-            return parse(symbol, income, profiles, price)
+            finally:
+                self.ticker.formatted = False
+            stock = parse(symbol, income, profiles, price)
+            try:
+                response = self.session.get(
+                    "https://query1.finance.yahoo.com/v8/finance/chart/"
+                    + encode(symbol, safe=""),
+                    params={
+                        "range": "6mo",
+                        "interval": "1d",
+                        "includeAdjustedClose": "true",
+                    },
+                )
+                prices = daily(
+                    symbol, response.json(), self.as_of, stock.quote_currency
+                )
+            except Exception as exc:  # noqa: BLE001 - isolate optional provider response
+                logging.getLogger(__name__).warning(
+                    "Missing prices for %s (%s)", symbol, type(exc).__name__
+                )
+                return stock
+            return stock._replace(prices=prices)
         except Exception:
             # Renew Yahoo's session crumb on the next attempt.
             self.ticker = None

@@ -1,6 +1,8 @@
 """Build a portable page. All provider and input strings are escaped as text."""
 
+import json
 from collections import defaultdict
+from datetime import date
 from html import escape
 from pathlib import Path
 from string import Template
@@ -68,7 +70,7 @@ def growth(rows):
     <div class="bars">{"".join(bars) or "No comparable fiscal years"}</div></section>"""
 
 
-def line(r):
+def line(r, stamp):
     stmt = f"Yahoo Finance · {escape(r.statement_date)}"
 
     def cell(label, value, source):
@@ -82,7 +84,7 @@ def line(r):
         if r.growth is not None
         else "—"
     )
-    return f"""<tr><th scope="row">{escape(r.symbol)}<small>{escape(r.sector)}</small><small>{escape(r.industry)}</small></th>
+    return f"""<tr><th scope="row">{escape(r.symbol)}<small>{escape(r.sector)}</small><small>{escape(r.industry)}</small><small class="warn">{quality(r, stamp)}</small></th>
     {cell("Revenue", money(r.revenue, r.currency), stmt + " " + escape(r.period))}
     {cell("Net income", money(r.net_income, r.currency), stmt)}
     {cell("Net margin", percent(r.net_margin), stmt)}
@@ -91,7 +93,76 @@ def line(r):
     {cell("FY growth", percent(r.growth), "Yahoo Finance<br>" + growth_date)}</tr>"""
 
 
-def render(stamp, failed, records):
+def summary(stamp, records, previous):
+    if previous is None:
+        return "First snapshot. No earlier run to compare."
+    then, _, before = previous
+    common = records.keys() & before.keys()
+    comparable = [
+        (before[s], records[s])
+        for s in common
+        if currency(records[s].currency)
+        and records[s].currency == before[s].currency
+        and records[s].period in ("12M", "TTM")
+        and records[s].period == before[s].period
+    ]
+    up = sum(b.revenue > a.revenue for a, b in comparable)
+    down = sum(b.revenue < a.revenue for a, b in comparable)
+    moves = []
+    for s in sorted(common):
+        a, b = before[s], records[s]
+        if (
+            a.market_cap
+            and a.market_cap > 0
+            and b.market_cap is not None
+            and a.quote_date
+            and b.quote_date > a.quote_date
+            and currency(a.quote_currency)
+            and a.quote_currency == b.quote_currency
+        ):
+            move = b.market_cap / a.market_cap - 1
+            if move:
+                moves.append((move, s, a.quote_date, b.quote_date))
+    details = " ".join(
+        f"{escape(s)} market value changed {move:+.2%} ({escape(left)} to {escape(right)})."
+        for move, s, left, right in sorted(moves, key=lambda x: -abs(x[0]))[:2]
+    )
+    return (
+        f"{details} Since {escape(then[:10])}, reported revenue rose for {up} companies, fell for {down} "
+        f"and stayed the same for {len(comparable) - up}. "
+        f"{len(common) - len(comparable)} were not comparable. "
+        f"{len(records) - len(common)} newly available, {len(before) - len(common)} no longer present. "
+        f"Yahoo Finance · {escape(stamp[:10])}."
+    )
+
+
+def quality(row, stamp):
+    flags = []
+    as_of = date.fromisoformat(stamp[:10])
+    if (as_of - date.fromisoformat(row.statement_date)).days > 450:
+        flags.append("Late statement")
+    if not currency(row.currency):
+        flags.append("Unknown statement currency")
+    prices = json.loads(row.prices).get("points", {})
+    if not any(prices.values()):
+        flags.append("Missing prices")
+    elif not prices[max(prices)]:
+        flags.append("Late prices")
+    if any(prices.values()) and None in prices.values():
+        flags.append(f"{sum(v is None for v in prices.values())} missing sessions")
+    if not row.quote_date or not currency(row.quote_currency) or row.market_cap is None:
+        flags.append("Incomplete quote")
+    elif (prices and row.quote_date < max(prices)) or (
+        not prices and (as_of - date.fromisoformat(row.quote_date)).days > 5
+    ):
+        flags.append("Late quote")
+    if None in (row.net_income, row.net_margin, row.operating_margin, row.growth):
+        flags.append("Missing financial data")
+    return " · ".join(flags)
+
+
+def render(stamp, failed, records, previous=None, missing=()):
+
     rows = list(records.values())
     groups = defaultdict(list)
     excluded = 0
@@ -110,5 +181,18 @@ def render(stamp, failed, records):
         failed=failed,
         excluded=excluded,
         count=len(rows),
-        rows="".join(map(line, rows)),
+        rows="".join(line(r, stamp) for r in rows),
+        summary=summary(stamp, records, previous),
+        missing="".join(
+            f"<p class='warn'>{escape(s)} · Missing · {escape(reason)}</p>"
+            for s, reason in missing
+        ),
+        data=json.dumps(
+            [
+                [r.symbol, json.loads(r.prices).get("points", {}), quality(r, stamp)]
+                for r in rows
+            ],
+            separators=(",", ":"),
+        ).replace("<", r"\u003c"),
+        compare=Path(__file__).with_name("compare.js").read_text(encoding="utf-8"),
     )

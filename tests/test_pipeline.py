@@ -175,6 +175,7 @@ class YahooTests(unittest.TestCase):
                 )
             )
             replies.append(response(symbol, "quoteSummary", {"price": {}}))
+            replies.append(response(symbol, "chart", {}))
         request.side_effect = replies
         with PacedSession(0) as session:
             fetch = Yahoo(session)

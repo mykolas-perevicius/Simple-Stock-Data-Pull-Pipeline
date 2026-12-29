@@ -1,8 +1,9 @@
 """Check the actual export against the input and statement currencies."""
 
 import csv
-import re
 from collections import Counter
+
+from history import currency
 
 COLUMNS = ("symbol", "asOfDate", "revenue", "sector", "industry")
 
@@ -23,7 +24,7 @@ def validate(path, symbols, currencies, expected_currency=None):
                 if not (row[key] or "").strip():
                     missing[key] += 1
             code = currencies.get(symbol) or ""
-            if re.fullmatch("[A-Z]{3}", code):
+            if currency(code):
                 codes[code] += 1
             else:
                 invalid += 1

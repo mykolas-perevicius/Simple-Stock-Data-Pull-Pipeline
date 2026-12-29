@@ -1,4 +1,5 @@
 import io
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -12,6 +13,7 @@ from report import render
 from sample import DATE, ROOT, recorded, sample, stock
 
 
+@unittest.skipIf(os.getenv("SYNTHETIC_ONLY"), "Local Yahoo recordings")
 class RecordedDataTests(unittest.TestCase):
     def test_financials(self):
         data = sample()
@@ -87,7 +89,16 @@ class HistoryTests(unittest.TestCase):
         folder = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(chdir(folder))
         self.output = self.enterContext(redirect_stdout(io.StringIO()))
-        self.rows = sample()
+        self.rows = (
+            {
+                s: history.Stock(
+                    s, "2025-01-01", 500, "Tech", "Tools", "USD", market_cap=1000
+                )
+                for s in pipeline.EXAMPLES
+            }
+            if os.getenv("SYNTHETIC_ONLY")
+            else sample()
+        )
         self.fetch = self.enterContext(patch("pipeline.Yahoo")).return_value
         self.fetch.side_effect = self.rows.__getitem__
         self.db = self.enterContext(closing(sqlite3.connect("stocks.csv.sqlite3")))

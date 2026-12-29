@@ -3,7 +3,6 @@
 import argparse
 import csv
 import json
-import re
 import sqlite3
 import time
 from contextlib import closing
@@ -47,6 +46,8 @@ def prepare(db, symbols, resume, fresh):
                 raise ValueError(
                     "Checkpoint input differs. Use another output or --fresh"
                 )
+            if resume:
+                db.execute("DELETE FROM results WHERE error IS NOT NULL")
             db.execute("UPDATE run SET finished = 0")
         else:
             db.execute("DELETE FROM results")
@@ -85,6 +86,9 @@ def write_csv(path, header, rows):
 
 def run(db, symbols, args, fetch):
     prepare(db, symbols, args.resume, args.fresh)
+    fetch.as_of = db.execute(
+        "SELECT started FROM snapshots JOIN active ON id=run_id"
+    ).fetchone()[0]
     rows, failures = {}, {}
     for symbol, data, error in db.execute("SELECT * FROM results"):
         if error:
@@ -94,7 +98,7 @@ def run(db, symbols, args, fetch):
 
     print(f"Processing {len(symbols)} symbols, reusing {len(rows)} successes")
     for index, symbol in enumerate(symbols, 1):
-        if symbol in rows:
+        if symbol in rows or symbol in failures:
             continue
         row, error = attempt(fetch, symbol, args.retries, args.backoff)
         with db:
@@ -180,7 +184,15 @@ def main(argv=None):
             with closing(
                 sqlite3.connect(args.database.resolve().as_uri() + "?mode=ro", uri=True)
             ) as db:
-                runs = history.latest(db, 1 if args.command == "report" else 2)
+                db.execute("BEGIN")
+                runs = history.latest(db)
+                missing = []
+                if db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='missing'"
+                ).fetchone():
+                    missing = db.execute(
+                        "SELECT symbol,reason FROM missing WHERE run_id=(SELECT max(id) FROM snapshots WHERE completed IS NOT NULL) ORDER BY symbol"
+                    ).fetchall()
             if args.command == "changes":
                 history.changes(runs)
             else:
@@ -190,7 +202,18 @@ def main(argv=None):
                     args.html.exists() and args.html.samefile(args.database)
                 ):
                     parser.error("Choose a separate .html destination")
-                args.html.write_text(render(*runs[0]), encoding="utf-8")
+                page = render(
+                    *runs[0],
+                    previous=runs[1] if len(runs) > 1 else None,
+                    missing=missing,
+                )
+                with NamedTemporaryFile(dir=args.html.parent, delete=False) as stream:
+                    temp = Path(stream.name)
+                try:
+                    temp.write_text(page, encoding="utf-8")
+                    temp.replace(args.html)
+                finally:
+                    temp.unlink(missing_ok=True)
                 print(f"Saved {args.html}")
             return 0
         except (sqlite3.Error, OSError, ValueError) as exc:
@@ -201,7 +224,7 @@ def main(argv=None):
         or not 0 < args.delay <= 60
     ):
         parser.error("Use 0-10 retries and waits greater than 0 and at most 60 seconds")
-    if args.currency is not None and not re.fullmatch("[A-Z]{3}", args.currency):
+    if args.currency is not None and not history.currency(args.currency):
         parser.error("Expected a three-letter currency code")
     args.failures = args.failures or args.output.with_suffix(".failures.csv")
     checkpoint = Path(str(args.output) + ".sqlite3")
