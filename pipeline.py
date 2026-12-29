@@ -1,118 +1,188 @@
-import pandas as pd
-from yahooquery import Ticker
-from tqdm import tqdm
+"""Fetch stock data with a durable, per-symbol checkpoint."""
+
+import argparse
+import csv
+import json
+import re
+import sqlite3
 import time
+from contextlib import closing
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-# ----------------------------
-# CONFIG
-# ----------------------------
-BATCH_SIZE = 200   # Yahoo performs better in chunks
-OUTPUT_FILE = "stocks.parquet"  # fast + compact
+from validation import COLUMNS, validate
+from yahoo import MissingData, PacedSession, Yahoo
 
-
-# ----------------------------
-# LOAD TICKERS
-# ----------------------------
-def load_tickers():
-    # Option 1: from CSV
-    # return pd.read_csv("tickers.csv")["symbol"].tolist()
-
-    # Example fallback
-    return ["AAPL", "MSFT", "GOOG", "AMZN", "META"]
+EXAMPLES = ["AAPL", "MSFT", "GOOG", "AMZN", "META"]
 
 
-# ----------------------------
-# FETCH DATA
-# ----------------------------
-def fetch_batch(tickers):
+def load_tickers(path):
+    if path is None:
+        return EXAMPLES
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if "symbol" not in (reader.fieldnames or []):
+            raise ValueError("Input CSV needs a symbol column")
+        symbols = [(row["symbol"] or "").strip().upper() for row in reader]
+    if not symbols or not all(symbols):
+        raise ValueError("Input is empty or contains a blank symbol")
+    return list(dict.fromkeys(symbols))
+
+
+def prepare(db, symbols, resume, fresh):
+    db.execute("CREATE TABLE IF NOT EXISTS run (symbols TEXT, finished INTEGER)")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS results "
+        "(symbol TEXT PRIMARY KEY, data TEXT, error TEXT)"
+    )
+    previous = db.execute("SELECT symbols, finished FROM run").fetchone()
+    if resume and not previous:
+        raise ValueError("No checkpoint to resume")
+    with db:
+        if previous and (resume or (not fresh and not previous[1])):
+            if json.loads(previous[0]) != symbols:
+                raise ValueError(
+                    "Checkpoint input differs. Use another output or --fresh"
+                )
+            db.execute("UPDATE run SET finished = 0")
+        else:
+            db.execute("DELETE FROM results")
+            db.execute("DELETE FROM run")
+            db.execute("INSERT INTO run VALUES (?, 0)", (json.dumps(symbols),))
+
+
+def attempt(fetch, symbol, retries, backoff):
+    for number in range(retries + 1):
+        if number:
+            time.sleep(min(60, backoff * 2 ** (number - 1)))
+        try:
+            return fetch(symbol), None
+        except MissingData as exc:
+            reason = str(exc)
+        except Exception as exc:  # noqa: BLE001 - isolate third-party failures per symbol
+            # Request messages can include URLs, cookies or tokens.
+            reason = f"Yahoo request or response error ({type(exc).__name__})"
+    return None, reason
+
+
+def write_csv(path, header, rows):
+    with NamedTemporaryFile(
+        mode="w", dir=path.parent, encoding="utf-8", newline="", delete=False
+    ) as stream:
+        temp = Path(stream.name)
+        try:
+            writer = csv.writer(stream)
+            writer.writerow(header)
+            writer.writerows(rows)
+            stream.close()
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+def run(db, symbols, args, fetch):
+    prepare(db, symbols, args.resume, args.fresh)
+    rows, failures = {}, {}
+    for symbol, data, error in db.execute("SELECT * FROM results"):
+        if error:
+            failures[symbol] = error
+        else:
+            rows[symbol] = json.loads(data)
+
+    print(f"Processing {len(symbols)} symbols, reusing {len(rows)} successes")
+    for index, symbol in enumerate(symbols, 1):
+        if symbol in rows:
+            continue
+        row, error = attempt(fetch, symbol, args.retries, args.backoff)
+        with db:
+            db.execute(
+                "INSERT OR REPLACE INTO results VALUES (?, ?, ?)",
+                (symbol, json.dumps(row), error),
+            )
+        if error:
+            failures[symbol] = error
+        else:
+            rows[symbol] = row
+            failures.pop(symbol, None)
+        if index % 100 == 0:
+            print(f"Processed {index}/{len(symbols)}", flush=True)
+
+    write_csv(args.failures, ("symbol", "reason"), failures.items())
+    write_csv(args.output, COLUMNS, (rows[s][:5] for s in symbols if s in rows))
+    currencies = {s: row[5] for s, row in rows.items()}
+    print(f"Saved {args.output}, {len(failures)} failures in {args.failures}")
+    valid = validate(args.output, symbols, currencies, args.currency)
+    with db:
+        db.execute("UPDATE run SET finished = 1")
+    return 0 if valid else 1
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter
+    )
+    parser.add_argument(
+        "--input", type=Path, help="CSV with symbol column (omit for examples)"
+    )
+    parser.add_argument(
+        "--output", type=Path, default=Path("stocks.csv"), help="stock CSV"
+    )
+    parser.add_argument(
+        "--failures", type=Path, help="failure CSV (default OUTPUT_STEM.failures.csv)"
+    )
+    parser.add_argument(
+        "--currency", type=str.upper, help="expected three-letter statement currency"
+    )
+    parser.add_argument(
+        "--delay", type=float, default=1, help="minimum seconds between request starts"
+    )
+    parser.add_argument(
+        "--retries", type=int, default=2, help="extra attempts per ticker (0-10)"
+    )
+    parser.add_argument(
+        "--backoff",
+        type=float,
+        default=2,
+        help="first retry wait in seconds, doubles to 60",
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--resume",
+        action="store_true",
+        help="reuse successes even after a completed run",
+    )
+    mode.add_argument(
+        "--fresh", action="store_true", help="discard even an unfinished checkpoint"
+    )
+    args = parser.parse_args(argv)
+    if (
+        not 0 <= args.retries <= 10
+        or not 0 < args.backoff <= 60
+        or not 0 < args.delay <= 60
+    ):
+        parser.error("Use 0-10 retries and waits greater than 0 and at most 60 seconds")
+    if args.currency is not None and not re.fullmatch("[A-Z]{3}", args.currency):
+        parser.error("Expected a three-letter currency code")
+    args.failures = args.failures or args.output.with_suffix(".failures.csv")
+    checkpoint = Path(str(args.output) + ".sqlite3")
+    paths = [args.output, args.failures, checkpoint]
+    if args.input:
+        paths.append(args.input)
+    if len({path.resolve() for path in paths}) != len(paths):
+        parser.error("Input, output, failures and checkpoint must be different files")
     try:
-        t = Ticker(tickers, asynchronous=True)
-
-        income = t.income_statement(frequency='a')
-        profiles = t.asset_profile
-
-        return income, profiles
-    except Exception as e:
-        print(f"Batch error: {e}")
-        return None, None
-
-
-# ----------------------------
-# PROCESS DATA
-# ----------------------------
-def process_data(income, profiles):
-    if income is None or len(income) == 0:
-        return pd.DataFrame()
-
-    df = income.reset_index()
-
-    # ---------------------------
-    # Revenue normalization
-    # ---------------------------
-    revenue_col = None
-    for col in ["TotalRevenue", "totalRevenue", "OperatingRevenue"]:
-        if col in df.columns:
-            revenue_col = col
-            break
-
-    df["revenue"] = df[revenue_col] if revenue_col else None
-
-    if "asOfDate" in df.columns:
-        df = df.sort_values("asOfDate")
-        df = df.groupby("symbol").tail(1)
-
-    df = df[["symbol", "asOfDate", "revenue"]]
-
-    # ---------------------------
-    # FIXED PROFILE HANDLING
-    # ---------------------------
-    prof_df = pd.DataFrame.from_dict(profiles, orient="index").reset_index()
-
-    prof_df = prof_df.rename(columns={"index": "symbol"})
-
-    # pick only what we care about (safe subset)
-    keep = [c for c in ["symbol", "sector", "industry"] if c in prof_df.columns]
-    prof_df = prof_df[keep]
-
-    # ---------------------------
-    # MERGE
-    # ---------------------------
-    return df.merge(prof_df, on="symbol", how="left")
-
-# ----------------------------
-# MAIN PIPELINE
-# ----------------------------
-def run_pipeline(tickers):
-    results = []
-
-    for i in tqdm(range(0, len(tickers), BATCH_SIZE)):
-        batch = tickers[i:i+BATCH_SIZE]
-
-        income, profiles = fetch_batch(batch)
-        df = process_data(income, profiles)
-
-        if not df.empty:
-            results.append(df)
-
-        time.sleep(1)  # be polite
-
-    final_df = pd.concat(results, ignore_index=True)
-
-    return final_df
+        symbols = load_tickers(args.input)
+        with (
+            closing(sqlite3.connect(checkpoint)) as db,
+            PacedSession(args.delay) as session,
+        ):
+            return run(db, symbols, args, Yahoo(session))
+    except (OSError, ValueError, sqlite3.Error, csv.Error) as exc:
+        parser.error(str(exc))
+    except KeyboardInterrupt:
+        print("Interrupted. Run again with --resume to continue.")
+        return 130
 
 
-# ----------------------------
-# ENTRYPOINT
-# ----------------------------
 if __name__ == "__main__":
-    tickers = load_tickers()
-
-    print(f"Processing {len(tickers)} tickers...")
-
-    df = run_pipeline(tickers)
-
-    print(df.head())
-
-    OUTPUT_FILE = "stocks.csv"
-    df.to_csv(OUTPUT_FILE, index=False)
-    print(f"\nSaved to {OUTPUT_FILE}")
+    raise SystemExit(main())
