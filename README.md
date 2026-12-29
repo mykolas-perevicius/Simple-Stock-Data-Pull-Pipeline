@@ -45,6 +45,22 @@ python pipeline.py changes --database portfolio.csv.sqlite3
 
 Each run has a distinct ID and UTC start time, including runs on the same day. The `history` table holds one row per run and symbol. Join `history.run_id` to `snapshots.id` for timestamps and failure counts. An interruption leaves the previous completed snapshot visible. A completed run with failures includes only successful symbols. Resuming fills in recovered symbols under the same ID. Use a fresh download to populate new fields for results saved by earlier versions.
 
+### Since your last visit
+
+Open a report, then replace it at the **same path and filename** with a newer report in the same browser profile. The first visit records the last observed session for each available symbol. Later visits show only moves larger than the 90th percentile of that symbol's earlier absolute returns over the same number of trading sessions, using at least 20 complete windows. Both endpoints use the new file's adjusted prices. Gaps, changed currencies or calendars and insufficient history prevent comparison. Opening the same snapshot again shows no new moves.
+
+Under **My list**, enter up to 20 symbols separated by spaces or commas. Saving filters the changes and table. Uncheck the filter to see all symbols. The page stores the list, filter setting and per-symbol session references in local browser storage. It makes no network requests and does not change the HTML. Use **Clear device data** to remove the saved state. Private browsing, storage restrictions, a different path or a different browser can prevent persistence. Local file storage support varies by browser.
+
+The table displays ten rows at a time. Search covers every row. With over 100 comparable symbols, type exact symbols into the chart fields. The device view is separate from the paragraph comparing the last two database runs.
+
+### Optional weekly download
+
+[The example workflow](.github/workflow-examples/weekly.yml) is disabled. It lives outside the active workflows directory and also requires the repository Actions variable `WEEKLY_REPORT` to equal `enabled`.
+
+To opt in, copy the example into `.github/workflows/weekly.yml` on the default branch via your normal review process and set that variable under Settings → Secrets and variables → Actions → Variables. Remove the variable to disable the job. The schedule is Saturday at 08:17 UTC. The job fetches only the default five symbols, spaces requests by three seconds and stops on a refusal. It checks the result and uploads only `report.html` as a `weekly-report` artifact for 14 days.
+
+Download the artifact under Actions → Weekly offline report → the run → Artifacts. Extract it over your previous local file to keep the visit comparison. Each runner starts fresh, so the database comparison has no previous run. The example creates no website, deployment, release or repository commit. **Artifacts in a public repository may be downloaded by signed-in users with read access.** Keep any personal list on your device.
+
 ### Comparing snapshots and prices
 
 The opening paragraph compares the last two completed runs. It counts revenue changes only for matching statement currencies and period types. It also shows up to two of the largest market value changes by absolute percentage when the quote date advanced and the quote currency stayed the same. A first run has no comparison.
@@ -112,6 +128,7 @@ Run `python pipeline.py --help` for all options.
 | Option | Default | Effect |
 | --- | --- | --- |
 | `--failures PATH` | `stocks.failures.csv` for the default output | Change the failure report path |
+| `--stop-on-refusal` | Off | Stop on a non-success HTTP status, redirect or recognized provider refusal |
 | `--delay SECONDS` | 1 | Minimum interval between successive HTTP request starts |
 | `--retries N` | 2 | Extra attempts per symbol, from 0 to 10 |
 | `--backoff SECONDS` | 2 | First retry wait, doubling up to 60 seconds |
@@ -140,3 +157,16 @@ python browser_test.py
 ```
 
 The browser test creates two snapshots with invented data, blocks HTTP requests and checks the displayed numbers against the independent script.
+
+## Reproducing the scale test
+
+See [measurements and limitations](docs/scale.md) and the [raw trial results](docs/scale-results.json). Use a fresh output directory with at least 1 GB free on Linux. The following commands run offline with the pinned Python dependencies and Playwright installed.
+
+```bash
+python replay.py tests/fixtures/replay-2026-12-29.json --output /tmp/stock-replay
+python phone_benchmark.py /tmp/stock-replay --repeats 5
+python pipeline.py report --database /tmp/stock-replay/stocks.csv.sqlite3 --html /tmp/stock-replay/report.html
+python audit.py /tmp/stock-replay/stocks.csv.sqlite3 --verify-html /tmp/stock-replay/report.html
+```
+
+The verification command expects the default matching CSV names alongside the database. Run with assertions enabled. The two replay snapshots and any HTML built from them are synthetic. A new live capture is unnecessary for replay. The optional `python capture.py sample.json` contacts Yahoo for at most five symbols, at least three seconds between request starts, and stops on the first refusal. It saves normalized fields only.

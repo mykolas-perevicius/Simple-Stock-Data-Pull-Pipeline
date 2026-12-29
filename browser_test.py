@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 import pipeline
 from audit import audit
 from history import Stock
+from report import render
 
 FORBIDDEN = r"\b(buy|sell|hold|predict\w*|forecast\w*|recommend\w*|target price|will|should|expect\w*)\b"
 
@@ -85,6 +86,50 @@ def generate():
         return audit(db)
 
 
+def check_visits(page):
+    # Use a stable local path and independent equal-length windows.
+    path = Path("personal.html").resolve()
+
+    def write(latest):
+        rows = {}
+        for s in ["AAA", "BBB", "CCC"]:
+            points = {f"2025-01-{i:02}": 100 + i % 2 for i in range(1, 26)}
+            if latest:
+                points["2025-01-26"] = {"AAA": 120, "BBB": 100, "CCC": None}[s]
+            rows[s] = Stock(
+                s,
+                "2024-12-31",
+                100,
+                "Tech",
+                "Tools",
+                "USD",
+                quote_currency="USD",
+                prices=json.dumps({"points": points}),
+            )
+        path.write_text(render("2025-01-26" if latest else "2025-01-25", 0, rows))
+
+    write(False)
+    page.context.set_offline(False)
+    page.goto(path.as_uri())
+    assert "First visit" in page.locator("#status").inner_text()
+    page.locator("#watch").fill("aaa, bbb, aaa")
+    page.locator("#save").click()
+    assert page.locator("tbody tr").count() == 2
+    write(True)
+    page.reload()
+    assert page.locator("#watch").input_value() == "AAA, BBB"
+    assert page.locator("#moves p").count() == 1
+    assert "AAA" in page.locator("#moves").inner_text()
+    assert "BBB" not in page.locator("#moves").inner_text()
+    page.locator("#scope").uncheck()
+    assert "1 without a comparable window" in page.locator("#status").inner_text()
+    page.locator("#forget").click()
+    page.reload()
+    assert page.locator("#watch").input_value() == ""
+    assert "First visit" in page.locator("#status").inner_text()
+    assert not re.search(FORBIDDEN, page.locator("body").inner_text(), re.IGNORECASE)
+
+
 def check(engine, figures):
     browser = engine.launch()
     try:
@@ -127,10 +172,11 @@ def check(engine, figures):
         assert "distinct" in page.locator("#plot").inner_text()
         page.locator("select").nth(4).select_option("5")
         assert "FFF" in page.locator(".stats").inner_text()
-        page.locator("input").fill("ddd")
+        page.locator("#search").fill("ddd")
         assert page.locator("tbody tr:visible").count() == 1
         page.set_viewport_size({"width": 1440, "height": 1000})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        check_visits(page)
         assert not errors, errors
         print(engine.name, "passed", flush=True)
     finally:

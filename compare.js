@@ -1,15 +1,36 @@
 // The inline JSON contains only escaped text and local-session adjusted closes.
-const series = JSON.parse(document.getElementById("series").textContent);
+const {items, details, dates, closes} = JSON.parse(document.getElementById("series").textContent);
+for (const fields of details) fields[10] = closes[fields[10]];
+const series = items.map(([symbol,ref]) => [symbol,...details[ref]]);
 const plot = document.getElementById("plot");
 const palette = ["#b6a1ff", "#60dec5", "#ffbc7b", "#7cbcff", "#fa91bd"];
-const usable = series.filter(([, points]) => Object.values(points).filter(Boolean).length >= 2);
+const validSeries = new Set(closes.filter(points => {
+  let n=0;
+  for (const v of points) if (v && ++n===2) return true;
+  return false;
+}));
+const usable = series.filter(row => validSeries.has(row[11]));
+function unpack(row) {
+  const values = row[11];
+  return [row[0], Object.fromEntries(dates[row[1]].map((d,i) => [d,values[i]])),row[2]];
+}
+const large = usable.length > 100;
+const bySymbol = new Map(usable.map(row => [row[0],row]));
 const pickers = Array.from({length: 5}, (_, i) => {
-  const select = document.createElement("select");
+  const select = document.createElement(large ? "input" : "select");
   select.setAttribute("aria-label", "Symbol " + (i + 1));
-  select.add(new Option("None", ""));
-  usable.forEach(([symbol], j) => select.add(new Option(symbol, String(j))));
-  if (i < 2 && i < usable.length) select.value = String(i);
-  select.onchange = draw;
+  if (large) {
+    select.placeholder = "Ticker";
+    select.autocomplete = "off";
+    select.spellcheck = false;
+    if (i < 2) select.value = usable[i][0];
+    select.oninput = draw;
+  } else {
+    select.add(new Option("None", ""));
+    usable.forEach(([symbol], j) => select.add(new Option(symbol, String(j))));
+    if (i < 2 && i < usable.length) select.value = String(i);
+    select.onchange = draw;
+  }
   document.getElementById("pickers").append(select);
   return select;
 });
@@ -37,8 +58,13 @@ function risk(values) {
 
 function draw() {
   plot.replaceChildren();
-  const selected = pickers.filter(p => p.value !== "").map(p => usable[p.value]);
-  if (new Set(selected).size !== selected.length || selected.length < 2) {
+  const choices = pickers.filter(p => p.value.trim()).map(p => large ? bySymbol.get(p.value.trim().toUpperCase()) : usable[p.value]);
+  if (choices.includes(undefined)) {
+    add(plot,"p","Unknown symbol or missing prices.","warn");
+    return;
+  }
+  const selected = [...new Set(choices)].map(unpack);
+  if (choices.length !== selected.length || selected.length < 2) {
     add(plot,"p",usable.length < 2 ? "Missing prices for comparison." : "Choose at least two distinct symbols.","warn");
     return;
   }

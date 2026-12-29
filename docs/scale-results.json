@@ -1,0 +1,251 @@
+{
+  "date": "2026-12-29",
+  "source": "Five normalized Yahoo Finance observations. All scale results use simulated symbols, changing prices and faults.",
+  "seed": 7391,
+  "workers": 4,
+  "crash_trials": [
+    {
+      "seconds": 4.476860635999856,
+      "peak_MiB": 140.90625,
+      "reused": 2315,
+      "wall": 6.182491255000059,
+      "total": 14.22544956799993,
+      "database": 39690240
+    },
+    {
+      "seconds": 4.159294647000024,
+      "peak_MiB": 141.27734375,
+      "reused": 2465,
+      "wall": 5.7817422160001115,
+      "total": 14.185622731999956,
+      "database": 39690240
+    },
+    {
+      "seconds": 4.193681509999806,
+      "peak_MiB": 141.2421875,
+      "reused": 2437,
+      "wall": 5.993890069999907,
+      "total": 14.299625789999936,
+      "database": 39690240
+    },
+    {
+      "seconds": 4.384804149000047,
+      "peak_MiB": 140.8671875,
+      "reused": 2235,
+      "wall": 6.23588296700018,
+      "total": 14.604675740999937,
+      "database": 39690240
+    },
+    {
+      "seconds": 3.9454767570000513,
+      "peak_MiB": 230.19140625,
+      "reused": 2649,
+      "wall": 5.473700236999775,
+      "total": 15.024506610999651,
+      "database": 39690240
+    },
+    {
+      "seconds": 3.1962167100000443,
+      "peak_MiB": 230.19140625,
+      "reused": 2455,
+      "wall": 5.07086788200013,
+      "total": 14.156224451999606,
+      "database": 39690240
+    },
+    {
+      "seconds": 3.010378416000094,
+      "peak_MiB": 230.19140625,
+      "reused": 2743,
+      "wall": 4.696026341000106,
+      "total": 14.11392987399995,
+      "database": 39690240
+    },
+    {
+      "seconds": 4.269173262000095,
+      "peak_MiB": 230.19140625,
+      "reused": 2148,
+      "wall": 6.178009165999811,
+      "total": 13.638213210000231,
+      "database": 39690240
+    },
+    {
+      "seconds": 7.960923187999924,
+      "peak_MiB": 235.234375,
+      "reused": 2838,
+      "wall": 9.185218631000225,
+      "total": 15.343556136999723,
+      "database": 39690240
+    },
+    {
+      "seconds": 9.200278163000348,
+      "peak_MiB": 235.234375,
+      "reused": 2739,
+      "wall": 10.741063511999982,
+      "total": 16.571048117999908,
+      "database": 39690240
+    },
+    {
+      "seconds": 10.057563615000163,
+      "peak_MiB": 235.234375,
+      "reused": 2779,
+      "wall": 11.887756723000166,
+      "total": 17.966390378999677,
+      "database": 39690240
+    },
+    {
+      "seconds": 10.44396527400022,
+      "peak_MiB": 235.234375,
+      "reused": 2701,
+      "wall": 12.127420317000087,
+      "total": 17.805535642999985,
+      "database": 39690240
+    },
+    {
+      "seconds": 7.128650631000255,
+      "peak_MiB": 235.234375,
+      "reused": 2738,
+      "wall": 8.447678056000314,
+      "total": 19.267860766000013,
+      "database": 39690240
+    },
+    {
+      "seconds": 6.463406841000051,
+      "peak_MiB": 235.234375,
+      "reused": 2746,
+      "wall": 8.099043416000313,
+      "total": 17.959019796999655,
+      "database": 39690240
+    },
+    {
+      "seconds": 7.49615129599988,
+      "peak_MiB": 235.234375,
+      "reused": 2255,
+      "wall": 9.463199397000153,
+      "total": 17.753967396999997,
+      "database": 39690240
+    },
+    {
+      "seconds": 8.176453264999964,
+      "peak_MiB": 235.234375,
+      "reused": 2104,
+      "wall": 9.875402873999974,
+      "total": 17.66863026100009,
+      "database": 39690240
+    },
+    {
+      "seconds": 6.685230694999973,
+      "peak_MiB": 235.234375,
+      "reused": 2157,
+      "wall": 8.107886520000193,
+      "total": 13.320930447000137,
+      "database": 39690240
+    },
+    {
+      "seconds": 6.583413991999805,
+      "peak_MiB": 235.234375,
+      "reused": 2685,
+      "wall": 8.026398099999824,
+      "total": 13.174457794999853,
+      "database": 39690240
+    },
+    {
+      "seconds": 3.6246645700002773,
+      "peak_MiB": 235.234375,
+      "reused": 2845,
+      "wall": 5.700127665000309,
+      "total": 11.796866246000263,
+      "database": 39690240
+    },
+    {
+      "seconds": 4.56419503799998,
+      "peak_MiB": 235.234375,
+      "reused": 2352,
+      "wall": 7.021067855999718,
+      "total": 12.608381123000072,
+      "database": 39690240
+    }
+  ],
+  "phone": {
+    "viewport": [
+      402,
+      874
+    ],
+    "cpu_slowdown": 6,
+    "dpr": 2,
+    "network": "offline",
+    "engine": "Playwright Chromium 141",
+    "memory_units": "bytes",
+    "runs": [
+      {
+        "ms": {
+          "first": 1400,
+          "return": 1489,
+          "search": 315,
+          "clear": 367,
+          "next": 567,
+          "compare": 256,
+          "list": 394
+        },
+        "heap": 6213628,
+        "embedder": 5547736,
+        "nodes": 2277
+      },
+      {
+        "ms": {
+          "first": 1177,
+          "return": 1224,
+          "search": 372,
+          "clear": 268,
+          "next": 556,
+          "compare": 286,
+          "list": 358
+        },
+        "heap": 6197780,
+        "embedder": 5424384,
+        "nodes": 2269
+      },
+      {
+        "ms": {
+          "first": 961,
+          "return": 991,
+          "search": 133,
+          "clear": 217,
+          "next": 578,
+          "compare": 241,
+          "list": 243
+        },
+        "heap": 6174588,
+        "embedder": 6631840,
+        "nodes": 2337
+      },
+      {
+        "ms": {
+          "first": 1106,
+          "return": 1222,
+          "search": 266,
+          "clear": 243,
+          "next": 420,
+          "compare": 264,
+          "list": 344
+        },
+        "heap": 6198008,
+        "embedder": 6631304,
+        "nodes": 2337
+      },
+      {
+        "ms": {
+          "first": 728,
+          "return": 465,
+          "search": 158,
+          "clear": 192,
+          "next": 217,
+          "compare": 136,
+          "list": 318
+        },
+        "heap": 6177324,
+        "embedder": 5537160,
+        "nodes": 2277
+      }
+    ]
+  }
+}

@@ -29,6 +29,32 @@ class PacedSession(Session):
         return super().request(*args, **kwargs)
 
 
+class StopCapture(BaseException):
+    """Propagate even through yahooquery's optional-field fallback handlers."""
+
+
+class Polite(PacedSession):
+    calls = 0
+
+    def request(self, *args, **kwargs):
+        kwargs["allow_redirects"] = False
+        self.calls += 1
+        response = super().request(*args, **kwargs)
+        if not 200 <= response.status_code < 300:
+            raise StopCapture(f"HTTP {response.status_code}")
+        if response.text.lstrip().startswith("{"):
+            body = response.json()
+            for key in ("finance", "chart", "quoteSummary", "timeseries"):
+                if body.get(key, {}).get("error"):
+                    raise StopCapture("provider error")
+        elif len(response.text) < 1024 and any(
+            t in response.text.lower()
+            for t in ("denied", "forbidden", "too many", "unauthorized", "refused")
+        ):
+            raise StopCapture("provider refusal")
+        return response
+
+
 class MissingData(Exception):
     """Only use fixed, safe explanations in failure reports."""
 

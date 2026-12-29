@@ -136,14 +136,15 @@ def summary(stamp, records, previous):
     )
 
 
-def quality(row, stamp):
+def quality(row, stamp, prices=None):
     flags = []
     as_of = date.fromisoformat(stamp[:10])
     if (as_of - date.fromisoformat(row.statement_date)).days > 450:
         flags.append("Late statement")
     if not currency(row.currency):
         flags.append("Unknown statement currency")
-    prices = json.loads(row.prices).get("points", {})
+    if prices is None:
+        prices = json.loads(row.prices).get("points", {})
     if not any(prices.values()):
         flags.append("Missing prices")
     elif not prices[max(prices)]:
@@ -159,6 +160,57 @@ def quality(row, stamp):
     if None in (row.net_income, row.net_margin, row.operating_margin, row.growth):
         flags.append("Missing financial data")
     return " · ".join(flags)
+
+
+def compact(rows, stamp):
+    """Share session dates and defer building table cells until they are visible."""
+    calendars = {}
+    closes = {}
+    items = []
+    details = {}
+    for row in rows:
+        data = json.loads(row.prices)
+        points = data.get("points", {})
+        days = tuple(sorted(points))
+        calendar = calendars.setdefault(days, len(calendars))
+        values = tuple(points[d] for d in days)
+        price_index = closes.setdefault(values, len(closes))
+
+        def money(value, code):
+            return f"{amount(value)} {code or '—'}" if value is not None else "—"
+
+        fields = (
+            calendar,
+            quality(row, stamp, points),
+            row.sector,
+            row.industry,
+            (
+                money(row.revenue, row.currency),
+                money(row.net_income, row.currency),
+                percent(row.net_margin),
+                percent(row.operating_margin),
+                money(row.market_cap, row.quote_currency),
+                percent(row.growth),
+            ),
+            row.statement_date,
+            row.period,
+            row.quote_date,
+            row.growth_start,
+            row.growth_end,
+            price_index,
+            data.get("currency", row.quote_currency),
+            data.get("calendar", ""),
+        )
+        items.append([row.symbol, details.setdefault(fields, len(details))])
+    return json.dumps(
+        {
+            "dates": list(calendars),
+            "closes": list(closes),
+            "details": list(details),
+            "items": items,
+        },
+        separators=(",", ":"),
+    ).replace("<", r"\u003c")
 
 
 def render(stamp, failed, records, previous=None, missing=()):
@@ -181,18 +233,13 @@ def render(stamp, failed, records, previous=None, missing=()):
         failed=failed,
         excluded=excluded,
         count=len(rows),
-        rows="".join(line(r, stamp) for r in rows),
+        rows="".join(line(r, stamp) for r in rows[:10]),
         summary=summary(stamp, records, previous),
         missing="".join(
             f"<p class='warn'>{escape(s)} · Missing · {escape(reason)}</p>"
             for s, reason in missing
         ),
-        data=json.dumps(
-            [
-                [r.symbol, json.loads(r.prices).get("points", {}), quality(r, stamp)]
-                for r in rows
-            ],
-            separators=(",", ":"),
-        ).replace("<", r"\u003c"),
+        data=compact(rows, stamp),
+        visit=Path(__file__).with_name("visit.js").read_text(encoding="utf-8"),
         compare=Path(__file__).with_name("compare.js").read_text(encoding="utf-8"),
     )

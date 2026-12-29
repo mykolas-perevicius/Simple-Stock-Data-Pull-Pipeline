@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile
 
 import history
 from validation import COLUMNS, validate
-from yahoo import MissingData, PacedSession, Yahoo
+from yahoo import MissingData, PacedSession, Polite, StopCapture, Yahoo
 
 EXAMPLES = ["AAPL", "MSFT", "GOOG", "AMZN", "META"]
 
@@ -85,6 +85,9 @@ def write_csv(path, header, rows):
 
 
 def run(db, symbols, args, fetch):
+    # One durable commit per ticker with fewer syncs than a rollback journal.
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA synchronous=FULL")
     prepare(db, symbols, args.resume, args.fresh)
     fetch.as_of = db.execute(
         "SELECT started FROM snapshots JOIN active ON id=run_id"
@@ -152,6 +155,11 @@ def main(argv=None):
         type=float,
         default=2,
         help="first retry wait in seconds, doubles to 60",
+    )
+    parser.add_argument(
+        "--stop-on-refusal",
+        action="store_true",
+        help="Stop on the first HTTP or provider refusal, including redirects",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -237,11 +245,14 @@ def main(argv=None):
         symbols = load_tickers(args.input)
         with (
             closing(sqlite3.connect(checkpoint)) as db,
-            PacedSession(args.delay) as session,
+            (Polite if args.stop_on_refusal else PacedSession)(args.delay) as session,
         ):
             return run(db, symbols, args, Yahoo(session))
     except (OSError, ValueError, sqlite3.Error, csv.Error) as exc:
         parser.error(str(exc))
+    except StopCapture as exc:
+        print(f"Stopped on {exc}. No more requests sent.")
+        return 1
     except KeyboardInterrupt:
         print("Interrupted. Run again with --resume to continue.")
         return 130

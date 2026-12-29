@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Financial snapshot · $date</title>
 <style>
@@ -47,18 +48,37 @@ section{padding:17px;border-radius:14px}h2{font-size:17px}p{font-size:12px}.grid
 }
 
 .warn{color:#ffc07e}.brief{margin:16px 0 20px;font-size:15px;color:#d8dcf0;max-width:950px}
+#pickers input{width:130px;min-width:0}
 #pickers,.stats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 select{color:#f4f0ff;background:#222536;max-width:145px;padding:8px;border:1px solid #444960;border-radius:8px;font-size:14px}
 #plot svg{display:block;width:100%;height:230px;margin:12px 0}
 .stats div{background:#10131c;border-radius:9px;padding:10px 12px;flex:1;min-width:175px}
 .stats span{display:block;font-size:13px;margin-top:6px}.stats small{max-width:260px}
-@media(max-width:600px){select{width:30%;font-size:16px}.stats div{min-width:130px}.brief{font-size:14px}#plot svg{height:165px}}
+@media(max-width:600px){#pickers input,select{width:30%;font-size:16px}.stats div{min-width:130px}.brief{font-size:14px}#plot svg{height:165px}}
+button{background:#28253e;color:#e5ddff;border:1px solid #544e77;border-radius:9px;padding:10px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid #60dec5}
+nav,.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+nav{justify-content:center}
+#changes{margin-bottom:16px;border-color:#3e465c}
+#changes h2{color:#80e6d2}
+#moves p{border-bottom:1px solid #343849;padding:7px 0;color:#e3e6ef}
+#moves b{color:#80e6d2}
+#watch{flex:1;min-width:140px}
+#companies{scroll-margin:16px}
+#scope{accent-color:#60dec5;width:auto}
 </style></head>
 <body><main>
 <header><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#b6a1ff"/><path stroke="#181525" stroke-width="4" d="M7 21V14M14 21V7M21 21V10"/></svg> STOCK DATA</div><time>Snapshot · $date</time></header>
 <h1>Financial snapshot</h1>
 <p>Yahoo Finance · $count companies · $failed failed · Not financial advice.</p>
 <p class="brief">$summary</p>$missing
+<section id="changes"><h2>Since your last visit</h2>
+<p id="status" role="status"></p><div id="moves"></div><nav id="movePages"></nav>
+<p>A move stands out when its size exceeds the 90th percentile of that symbol’s earlier absolute returns over the same number of trading sessions, using at least 20 complete windows.</p>
+<div class="controls"><label for="watch">My list</label><input id="watch" maxlength="360" placeholder="AAPL, MSFT" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="save">Save list</button></div>
+<div class="controls"><label><input id="scope" type="checkbox"> Only my list in changes and table</label><button id="forget">Clear device data</button></div>
+<p id="storage" role="status"></p></section>
 <section><h2>Adjusted price comparison</h2>
 <p>Choose two to five symbols. Each starts at 100 on the first shared close. Local currency returns, without conversion.</p>
 <div id="pickers"></div>
@@ -68,10 +88,10 @@ select{color:#f4f0ff;background:#222536;max-width:145px;padding:8px;border:1px s
 <p>Gaps break lines and leave risk figures blank. Dates are local exchange sessions.</p>
 </section>
 <div class="grid">$charts</div>
-<section><div class="row"><h2>Companies <em id="count">$count</em></h2>
+<section id="companies"><div class="row"><h2>Companies <em id="count">$count</em></h2>
 <input id="search" type="search" aria-label="Search companies" placeholder="Search ticker, sector or industry"></div>
 <table><thead><tr><th>Symbol / Sector</th><th>Revenue</th><th>Net income</th><th>Net margin</th><th>Operating margin</th><th>Market value</th><th>FY growth</th></tr></thead>
-<tbody>$rows</tbody></table><p hidden id="empty">No matching companies.</p>
+<tbody>$rows</tbody></table><nav id="pages"></nav><p hidden id="empty">No matching companies.</p>
 </section>
 <footer><span>Currencies are kept separate. No conversion. Missing or invalid currency excluded from totals · $excluded</span>
 <span>— unavailable · K thousand · M million · B billion · T trillion</span></footer>
@@ -79,18 +99,5 @@ select{color:#f4f0ff;background:#222536;max-width:145px;padding:8px;border:1px s
 <script type="application/json" id="series">$data</script>
 <script>
 $compare
-const search=document.querySelector('#search');
-const rows=Array.from(document.querySelectorAll('tbody tr'),tr=>[tr,tr.cells[0].textContent.toLowerCase()]);
-function filter(){
- const term=search.value.trim().toLowerCase();
- let count=0;
- for(const [tr,text] of rows){
-  tr.hidden=!text.includes(term);
-  if(!tr.hidden) count++;
- }
- document.querySelector('#count').textContent=count;
- document.querySelector('#empty').hidden=count!==0;
-}
-search.addEventListener('input',filter);
-filter();
+$visit
 </script></body></html>
