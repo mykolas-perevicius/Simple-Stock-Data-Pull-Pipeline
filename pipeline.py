@@ -10,6 +10,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+import history
 from validation import COLUMNS, validate
 from yahoo import MissingData, PacedSession, Yahoo
 
@@ -39,7 +40,9 @@ def prepare(db, symbols, resume, fresh):
     if resume and not previous:
         raise ValueError("No checkpoint to resume")
     with db:
-        if previous and (resume or (not fresh and not previous[1])):
+        reuse = previous and (resume or (not fresh and not previous[1]))
+        history.start(db, reuse)
+        if reuse:
             if json.loads(previous[0]) != symbols:
                 raise ValueError(
                     "Checkpoint input differs. Use another output or --fresh"
@@ -113,6 +116,7 @@ def run(db, symbols, args, fetch):
     print(f"Saved {args.output}, {len(failures)} failures in {args.failures}")
     valid = validate(args.output, symbols, currencies, args.currency)
     with db:
+        history.finish(db, rows.values(), len(failures))
         db.execute("UPDATE run SET finished = 1")
     return 0 if valid else 1
 
@@ -154,7 +158,43 @@ def main(argv=None):
     mode.add_argument(
         "--fresh", action="store_true", help="discard even an unfinished checkpoint"
     )
+    commands = parser.add_subparsers(dest="command")
+    for name in ("report", "changes"):
+        cmd = commands.add_parser(name, help="Read completed snapshots offline")
+        cmd.add_argument(
+            "--database",
+            type=Path,
+            default=Path("stocks.csv.sqlite3"),
+            help="Pipeline SQLite file",
+        )
+        if name == "report":
+            cmd.add_argument(
+                "--html",
+                type=Path,
+                default=Path("report.html"),
+                help="HTML destination",
+            )
     args = parser.parse_args(argv)
+    if args.command:
+        try:
+            with closing(
+                sqlite3.connect(args.database.resolve().as_uri() + "?mode=ro", uri=True)
+            ) as db:
+                runs = history.latest(db, 1 if args.command == "report" else 2)
+            if args.command == "changes":
+                history.changes(runs)
+            else:
+                from report import render
+
+                if args.html.suffix.lower() != ".html" or (
+                    args.html.exists() and args.html.samefile(args.database)
+                ):
+                    parser.error("Choose a separate .html destination")
+                args.html.write_text(render(*runs[0]), encoding="utf-8")
+                print(f"Saved {args.html}")
+            return 0
+        except (sqlite3.Error, OSError, ValueError) as exc:
+            parser.error(str(exc))
     if (
         not 0 <= args.retries <= 10
         or not 0 < args.backoff <= 60

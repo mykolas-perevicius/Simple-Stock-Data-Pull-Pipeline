@@ -122,7 +122,7 @@ class YahooTests(unittest.TestCase):
             }
         ).set_index("symbol")
         profile = {"A": {"sector": "Tech", "industry": "Hardware"}}
-        self.assertEqual(parse("A", frame, profile), good("A"))
+        self.assertEqual(parse("A", frame, profile)[:6], good("A"))
         for income, profiles in [
             (frame, {"A": "error"}),
             ("error", profile),
@@ -174,8 +174,9 @@ class YahooTests(unittest.TestCase):
                     {"assetProfile": {"sector": "Tech", "industry": "Hardware"}},
                 )
             )
+            replies.append(response(symbol, "quoteSummary", {"price": {}}))
         request.side_effect = replies
         with PacedSession(0) as session:
             fetch = Yahoo(session)
-            self.assertEqual(fetch("A"), good("A"))
-            self.assertEqual(fetch("B"), good("B"))
+            self.assertEqual(fetch("A")[:6], good("A"))
+            self.assertEqual(fetch("B")[:6], good("B"))
