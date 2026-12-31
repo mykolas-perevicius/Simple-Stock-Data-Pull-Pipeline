@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial snapshot · 2026-12-29</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;margin:0;background:#0c0e15;color:#f3f4fb;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1440px;padding:32px 4%;margin:auto}
+header,.row,h2,.key,.bar,.split,footer{display:flex;align-items:center;gap:12px}
+header,.row,footer{justify-content:space-between}
+header{border-bottom:1px solid #2a2d38;padding-bottom:18px;color:#bfc3d5}
+.logo{display:flex;gap:10px;align-items:center;font-weight:650;letter-spacing:2.5px;font-size:12px;color:#dfd6ff}
+time{font:13px monospace}
+h1{font-size:clamp(32px,4vw,48px);letter-spacing:-.05em;margin:25px 0 0;line-height:1.2;font-weight:600}
+p,small,footer{color:#a8afc4}p{margin:6px 0 0;font-size:13px}
+small{display:block;font-size:11px;font-weight:400;margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0 18px}
+section{border:1px solid #2a2e3c;border-radius:18px;background:#151822;padding:24px;min-width:0}
+h2{font-size:19px;letter-spacing:-.4px;margin:0;font-weight:600}
+em{color:#c7b8ff;background:#29253f;padding:3px 8px;font:600 11px system-ui;border-radius:6px;letter-spacing:.5px}
+.split{margin-top:21px;gap:6%}.ring{position:relative;width:32%;flex:none}
+.ring svg{display:block;transform:rotate(-90deg);fill:none;stroke-width:11}
+.ring div{position:absolute;inset:0;display:grid;align-content:center;text-align:center}
+strong{font-size:clamp(18px,2vw,28px);letter-spacing:-1px}
+.legend,.bar div{flex:1;min-width:0}.key b{white-space:nowrap}.key{padding:11px 0;font-size:13px;gap:8px}.key+.key{border-top:1px solid #2a2d39}
+.key i{height:9px;width:9px;border-radius:3px;flex:none}.key b{margin-left:auto}
+.bars{margin-top:22px;display:grid;gap:16px}.bar{font-size:13px}.bar small{margin:0}
+.bar b:first-child{width:48px;flex:none}.bar b:last-child{width:55px;text-align:right;color:#6ae4c8}
+.bar div,.bar i{height:8px;border-radius:8px;background:#292e3d}.bar i{display:block;background:#60dec5}
+.loss i{background:#ff919e}.loss b:last-child{color:#ff919e}
+input{border:1px solid #363c4f;background:#10131c;border-radius:10px;padding:10px 14px;color:white;font:inherit;width:265px;max-width:100%}
+input:focus{outline:2px solid #b6a1ff}input::placeholder{color:#abb0c2}
+table{width:100%;border-collapse:collapse;text-align:right;margin-top:15px;font-size:14px}
+th,td{padding:14px 5px;border-top:1px solid #292d39}thead th{font-size:12px;color:#b8bfd3;font-weight:500;border:0}
+th:first-child{text-align:left}tbody th{font-size:15px}tbody tr:hover{background:#1d2130}td{font-weight:550}
+footer{font-size:12px;margin:16px 0} [hidden]{display:none!important}
+@media(max-width:1120px){.grid{grid-template-columns:1fr}.ring{max-width:175px}table{font-size:13px}}
+@media(max-width:960px){
+table,tbody,tr,td,th{display:block}thead{display:none}tbody tr{border-top:1px solid #363a4c;padding:14px 0}
+td,th{border:none;padding:6px 0}td:before{content:attr(data-label);float:left;color:#bfc4d7;font-weight:400}
+tbody th{font-size:18px;color:#c9baff}td small{margin:0}footer{display:block}}
+@media(max-width:600px){
+main{padding:20px 14px}header{font-size:11px;gap:4px}.logo{font-size:10px;letter-spacing:1.6px}time{font-size:12px}
+section{padding:17px;border-radius:14px}h2{font-size:17px}p{font-size:12px}.grid{margin:18px 0 12px;gap:12px}
+.split{gap:12px;margin-top:10px}.ring{width:29%}.key{font-size:12px;gap:5px;padding:9px 0}.key small{font-size:10px}
+.bar{display:grid;grid-template-columns:48px 1fr 54px;gap:2px 10px}.bar small{grid-column:2;grid-row:2;font-size:10px}
+.bars{gap:8px;margin-top:14px}.row{display:grid;grid-template-columns:1fr}input{width:100%;font-size:16px}
+}
+
+.warn{color:#ffc07e}.brief{margin:16px 0 20px;font-size:15px;color:#d8dcf0;max-width:950px}
+#pickers input{width:130px;min-width:0}
+#pickers,.stats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+select{color:#f4f0ff;background:#222536;max-width:145px;padding:8px;border:1px solid #444960;border-radius:8px;font-size:14px}
+#plot svg{display:block;width:100%;height:230px;margin:12px 0}
+.stats div{background:#10131c;border-radius:9px;padding:10px 12px;flex:1;min-width:175px}
+.stats span{display:block;font-size:13px;margin-top:6px}.stats small{max-width:260px}
+@media(max-width:600px){#pickers input,select{width:30%;font-size:16px}.stats div{min-width:130px}.brief{font-size:14px}#plot svg{height:165px}}
+button{background:#28253e;color:#e5ddff;border:1px solid #544e77;border-radius:9px;padding:10px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid #60dec5}
+nav,.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+nav{justify-content:center}
+#changes{margin-bottom:16px;border-color:#3e465c}
+#changes h2{color:#80e6d2}
+#moves p{border-bottom:1px solid #343849;padding:7px 0;color:#e3e6ef}
+#moves b{color:#80e6d2}
+#watch{flex:1;min-width:140px}
+#companies{scroll-margin:16px}
+#scope{accent-color:#60dec5;width:auto}
+#quality{margin-bottom:18px}
+.qualityCounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:16px 0}
+.qualityCounts div{border-left:2px solid #ffbc7b;padding-left:10px;color:#c4cbda;font-size:12px}
+.qualityCounts strong{display:block;color:#f3f4fb;font-size:22px}
+summary{cursor:pointer;color:#ded4ff;padding-top:12px}
+#issues p{border-top:1px solid #303441;padding:8px 0}
+</style></head>
+<body><main>
+<header><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#b6a1ff"/><path stroke="#181525" stroke-width="4" d="M7 21V14M14 21V7M21 21V10"/></svg> STOCK DATA</div><time>Snapshot · 2026-12-29</time></header>
+<h1>Financial snapshot</h1>
+<p>Yahoo Finance · 5 symbols · 0 failed · Not financial advice.</p>
+<p class="brief">First snapshot. No earlier run to compare.</p>
+<section id="changes"><h2>Since your last visit</h2>
+<p id="status" role="status"></p><div id="moves"></div><nav id="movePages"></nav>
+<p>A move stands out when its size exceeds the 90th percentile of that symbol’s earlier absolute returns over the same number of trading sessions, using at least 20 complete windows.</p>
+<div class="controls"><label for="watch">My list</label><input id="watch" maxlength="360" placeholder="AAPL, MSFT" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="save">Save list</button></div>
+<div class="controls"><label><input id="scope" type="checkbox"> Only my list in changes and table</label><button id="forget">Clear device data</button></div>
+<p id="storage" role="status"></p></section>
+<section><h2>Adjusted price comparison</h2>
+<p>Choose two to five symbols. Each starts at 100 on the first shared close. Local currency returns, without conversion.</p>
+<div id="pickers"></div>
+<div id="plot" aria-live="polite"></div>
+<p>Drawdown is the largest percentage decline from an earlier peak in this window.</p>
+<p>Volatility is the sample standard deviation of daily percentage returns in this window.</p>
+<p>Gaps break lines and leave risk figures blank. Dates are local exchange sessions.</p>
+</section>
+<div class="grid"><section><h2>Revenue by sector <em>USD</em></h2>
+    <p>Latest statements · Yahoo Finance · 2026-09-30</p>
+    <p class="warn">Totals count symbols. Multiple share classes can count the same company more than once.</p>
+    <div class="split"><div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" pathLength="100" stroke="#b6a1ff" stroke-dasharray="34.7946347007484 100" stroke-dashoffset="0"/><circle cx="60" cy="60" r="52" pathLength="100" stroke="#60dec5" stroke-dasharray="33.60131666416486 100" stroke-dashoffset="-35.3946347007484"/><circle cx="60" cy="60" r="52" pathLength="100" stroke="#ffbc7b" stroke-dasharray="29.80404863508674 100" stroke-dashoffset="-69.59595136491326"/></svg>
+    <div><strong>2.33T</strong><small>USD total</small></div></div>
+    <div class="legend"><div class="key"><i style="background:#b6a1ff"></i><div>Technology<small>Yahoo Finance · 2026-09-30</small></div><b>825.28B</b></div><div class="key"><i style="background:#60dec5"></i><div>Consumer Cyclical<small>Yahoo Finance · 2026-09-30</small></div><b>797.46B</b></div><div class="key"><i style="background:#ffbc7b"></i><div>Communication Services<small>Yahoo Finance · 2026-09-30</small></div><b>708.92B</b></div></div></div></section><section><h2>Revenue growth <em>YoY</em></h2>
+    <p>Top five by fiscal year growth · Yahoo Finance</p>
+    <div class="bars"><div class="bar ">
+        <b>META</b><small>2024-12-31 → 2025-12-31</small>
+        <div><i style="width:100.000%"></i></div>
+        <b>+21.9%</b></div><div class="bar ">
+        <b>MSFT</b><small>2025-06-30 → 2026-06-30</small>
+        <div><i style="width:81.331%"></i></div>
+        <b>+17.8%</b></div><div class="bar ">
+        <b>GOOG</b><small>2024-12-31 → 2025-12-31</small>
+        <div><i style="width:68.993%"></i></div>
+        <b>+15.1%</b></div><div class="bar ">
+        <b>AAPL</b><small>2025-09-30 → 2026-09-30</small>
+        <div><i style="width:68.854%"></i></div>
+        <b>+15.1%</b></div><div class="bar ">
+        <b>AMZN</b><small>2024-12-31 → 2025-12-31</small>
+        <div><i style="width:56.592%"></i></div>
+        <b>+12.4%</b></div></div></section></div>
+<section id="quality"><h2>Data quality</h2>
+<p>Symbols affected · Yahoo Finance · 2026-12-29. A symbol can appear in more than one group.</p>
+<div class="qualityCounts"><div>Missing prices<strong data-quality="missing_prices">0</strong></div><div>Stale quotes<strong data-quality="stale_quotes">0</strong></div><div>Possible split ratios<strong data-quality="split_like">0</strong></div><div>Fields left blank<strong data-quality="blanks">0</strong></div></div>
+<p>Missing prices include gaps. A quote is stale before the last closed session, or after five days without a calendar.</p>
+<p>Adjacent adjusted closes within 3% of a 2, 3, 4, 5 or 10-fold change in either direction resemble a split. The cause is unconfirmed.</p>
+<details><summary>Check symbols and reasons</summary><div id="issues"></div><nav id="issuePages"></nav></details>
+</section>
+<section id="companies"><div class="row"><h2>Companies <em id="count">5</em></h2>
+<input id="search" type="search" aria-label="Search companies" placeholder="Search ticker, sector or industry"></div>
+<table><thead><tr><th>Symbol / Sector</th><th>Revenue</th><th>Net income</th><th>Net margin</th><th>Operating margin</th><th>Market value</th><th>FY growth</th></tr></thead>
+<tbody><tr><th scope="row">AAPL<small>Technology</small><small>Consumer Electronics</small><small class="warn"></small></th>
+    <td data-label="Revenue">478.83B USD<small>Yahoo Finance · 2026-09-30 TTM</small></td>
+    <td data-label="Net income">132.18B USD<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Net margin">27.60%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Operating margin">33.01%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Market value">4.99T USD<small>Yahoo Finance · 2026-12-29</small></td>
+    <td data-label="FY growth">15.06%<small>Yahoo Finance<br>OperatingRevenue · 2025-09-30 → 2026-09-30</small></td></tr><tr><th scope="row">MSFT<small>Technology</small><small>Software - Infrastructure</small><small class="warn"></small></th>
+    <td data-label="Revenue">346.44B USD<small>Yahoo Finance · 2026-09-30 TTM</small></td>
+    <td data-label="Net income">142.63B USD<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Net margin">41.17%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Operating margin">47.10%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Market value">3.43T USD<small>Yahoo Finance · 2026-12-29</small></td>
+    <td data-label="FY growth">17.79%<small>Yahoo Finance<br>OperatingRevenue · 2025-06-30 → 2026-06-30</small></td></tr><tr><th scope="row">GOOG<small>Communication Services</small><small>Internet Content &amp; Information</small><small class="warn"></small></th>
+    <td data-label="Revenue">471.10B USD<small>Yahoo Finance · 2026-09-30 TTM</small></td>
+    <td data-label="Net income">235.69B USD<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Net margin">50.03%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Operating margin">33.32%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Market value">3.47T USD<small>Yahoo Finance · 2026-12-29</small></td>
+    <td data-label="FY growth">15.09%<small>Yahoo Finance<br>OperatingRevenue · 2024-12-31 → 2025-12-31</small></td></tr><tr><th scope="row">AMZN<small>Consumer Cyclical</small><small>Internet Retail</small><small class="warn"></small></th>
+    <td data-label="Revenue">797.46B USD<small>Yahoo Finance · 2026-09-30 TTM</small></td>
+    <td data-label="Net income">134.78B USD<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Net margin">16.90%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Operating margin">13.09%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Market value">2.96T USD<small>Yahoo Finance · 2026-12-29</small></td>
+    <td data-label="FY growth">12.38%<small>Yahoo Finance<br>OperatingRevenue · 2024-12-31 → 2025-12-31</small></td></tr><tr><th scope="row">META<small>Communication Services</small><small>Internet Content &amp; Information</small><small class="warn"></small></th>
+    <td data-label="Revenue">237.82B USD<small>Yahoo Finance · 2026-09-30 TTM</small></td>
+    <td data-label="Net income">75.25B USD<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Net margin">31.64%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Operating margin">33.38%<small>Yahoo Finance · 2026-09-30</small></td>
+    <td data-label="Market value">1.85T USD<small>Yahoo Finance · 2026-12-29</small></td>
+    <td data-label="FY growth">21.87%<small>Yahoo Finance<br>OperatingRevenue · 2024-12-31 → 2025-12-31</small></td></tr></tbody></table><nav id="pages"></nav><p hidden id="empty">No matching companies.</p>
+</section>
+<footer><span>Currencies are kept separate. No conversion. Missing or invalid currency excluded from totals · 0</span>
+<span>— unavailable · K thousand · M million · B billion · T trillion</span></footer>
+</main>
+<script type="application/json" id="series">{"dates":[["2026-09-30","2026-10-01","2026-10-02","2026-10-05","2026-10-06","2026-10-07","2026-10-08","2026-10-09","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23","2026-12-24","2026-12-28","2026-12-29"]],"closes":[[332.76715087890625,330.0692138671875,333.4366455078125,332.63726806640625,333.376708984375,336.4143981933594,340.16156005859375,336.3844299316406,340.71112060546875,341.0108947753906,342.6996154785156,341.7403259277344,343.19921875,342.67962646484375,339.24224853515625,343.72882080078125,347.95562744140625,347.46600341796875,343.6488952636719,346.83648681640625,343.5689392089844,348.6451110839844,344.36834716796875,338.0631408691406,331.64801025390625,349.2446594238281,343.90869140625,342.11004638671875,350.4237365722656,348.2453918457031,355.3599853515625,354.8800048828125,356.2699890136719,352.7799987792969,351.9100036621094,352.45001220703125,349.2099914550781,342.55999755859375,349.0799865722656,354.07000732421875,355.5799865722656,358.5400085449219,354.0,351.19000244140625,350.95001220703125,346.8500061035156,345.8699951171875,349.4599914550781,354.04998779296875,352.2699890136719,341.42999267578125,338.6499938964844,332.6700134277344,327.67999267578125,326.57000732421875,328.7300109863281,337.760009765625,342.010009765625,341.5400085449219,342.42999267578125,345.6700134277344,343.760009765625,343.3999938964844],[511.9111328125,511.811279296875,516.5322265625,524.1674194335938,528.2794799804688,528.7385864257812,521.6023559570312,534.0383911132812,540.106689453125,542.4022216796875,532.6610107421875,538.3999633789062,528.0299682617188,532.4913940429688,530.8445434570312,531.9224853515625,520.0753784179688,523.4987182617188,531.5731201171875,530.3056030273438,529.9862060546875,529.1178588867188,520.9036865234375,506.1422424316406,519.9855346679688,554.7283935546875,534.896728515625,529.5869750976562,544.1288452148438,532.1320190429688,520.125244140625,521.9916381835938,522.8699340820312,516.9912719726562,505.2639465332031,507.30999755859375,498.29998779296875,484.5199890136719,492.5,496.1300048828125,489.92999267578125,492.8500061035156,487.20001220703125,475.4599914550781,476.5400085449219,467.1099853515625,450.0,458.57000732421875,476.8800048828125,457.8900146484375,441.6000061035156,439.9100036621094,428.19000244140625,422.2799987792969,422.2900085449219,439.20001220703125,452.1499938964844,458.760009765625,458.9100036621094,460.2099914550781,466.6300048828125,463.7300109863281,461.8399963378906],[340.47393798828125,334.6684875488281,340.0842590332031,343.5615234375,344.3209228515625,347.0987548828125,344.5906982421875,347.58837890625,348.697509765625,349.2470703125,343.38165283203125,344.64068603515625,336.6469421386719,339.8944091796875,336.1373291015625,330.69158935546875,320.5095520019531,317.0322570800781,313.9446716308594,316.5826110839844,321.638671875,282.0995788574219,278.00274658203125,277.8229064941406,278.0527038574219,287.0756530761719,281.5199890136719,283.7082824707031,285.78668212890625,284.6975402832031,290.403076171875,295.119384765625,292.2915954589844,281.0404052734375,277.38323974609375,278.98199462890625,270.8083801269531,263.7938537597656,279.3117370605469,276.364013671875,270.7684326171875,272.2272644042969,291.55218505859375,296.368408203125,288.2647399902344,287.51531982421875,281.5299987792969,283.9800109863281,280.05999755859375,278.5899963378906,268.3399963378906,264.79998779296875,263.0400085449219,258.9200134277344,261.9599914550781,275.2900085449219,278.6099853515625,285.8699951171875,286.0199890136719,285.5,289.20001220703125,285.760009765625,281.75],[249.14999389648438,248.22999572753906,251.52000427246094,251.39999389648438,256.2900085449219,259.9200134277344,254.05999755859375,262.42999267578125,259.5299987792969,258.5799865722656,254.0800018310547,254.75999450683594,250.0,262.45001220703125,262.6300048828125,262.3699951171875,250.3800048828125,248.0,249.08999633789062,253.10000610351562,254.60000610351562,243.7899932861328,240.35000610351562,245.6300048828125,250.69000244140625,266.0299987792969,260.2099914550781,259.29998779296875,266.92999267578125,270.8699951171875,266.1700134277344,267.44000244140625,266.6600036621094,257.75,257.8900146484375,267.739990234375,257.3699951171875,246.82000732421875,255.38999938964844,252.2899932861328,244.42999267578125,254.1199951171875,258.739990234375,262.4800109863281,262.4700012207031,258.7799987792969,254.52000427246094,255.25999450683594,259.42999267578125,257.54998779296875,249.88999938964844,252.38999938964844,253.27999877929688,250.8699951171875,250.2899932861328,259.42999267578125,264.3800048828125,269.6199951171875,272.8299865722656,273.239990234375,274.2099914550781,274.0400085449219,273.989990234375],[724.6260986328125,725.37548828125,727.5238647460938,741.3333129882812,738.3156127929688,720.759033203125,720.33935546875,718.1210327148438,742.3925170898438,761.9176025390625,736.9766235351562,736.1572265625,708.7882080078125,704.9011840820312,693.7197265625,696.9872436523438,648.3543701171875,642.129150390625,630.078369140625,619.71630859375,612.0221557617188,624.04296875,614.520263671875,606.2665405273438,620.5556640625,629.518798828125,604.6178588867188,609.6839599609375,640.8800659179688,640.9000854492188,628.2897338867188,623.1336669921875,641.1998291015625,625.9315185546875,618.3972778320312,615.9091796875,595.7645874023438,560.41162109375,597.1434936523438,589.3695068359375,609.4241333007812,628.4796142578125,632.986083984375,647.4750366210938,645.8063354492188,627.0307006835938,625.2221069335938,650.10302734375,660.1154174804688,650.672607421875,648.8440551757812,686.8150024414062,659.1400146484375,657.719970703125,677.9099731445312,703.7999877929688,712.4600219726562,722.489990234375,732.0399780273438,730.219970703125,736.8900146484375,729.1099853515625,722.0700073242188]],"details":[[0,"","Technology","Consumer Electronics",["478.83B USD","132.18B USD","27.60%","33.01%","4.99T USD","15.06%"],"2026-09-30","TTM","2026-12-29","2025-09-30","2026-09-30",0,"USD","XNYS","OperatingRevenue"],[0,"","Technology","Software - Infrastructure",["346.44B USD","142.63B USD","41.17%","47.10%","3.43T USD","17.79%"],"2026-09-30","TTM","2026-12-29","2025-06-30","2026-06-30",1,"USD","XNYS","OperatingRevenue"],[0,"","Communication Services","Internet Content & Information",["471.10B USD","235.69B USD","50.03%","33.32%","3.47T USD","15.09%"],"2026-09-30","TTM","2026-12-29","2024-12-31","2025-12-31",2,"USD","XNYS","OperatingRevenue"],[0,"","Consumer Cyclical","Internet Retail",["797.46B USD","134.78B USD","16.90%","13.09%","2.96T USD","12.38%"],"2026-09-30","TTM","2026-12-29","2024-12-31","2025-12-31",3,"USD","XNYS","OperatingRevenue"],[0,"","Communication Services","Internet Content & Information",["237.82B USD","75.25B USD","31.64%","33.38%","1.85T USD","21.87%"],"2026-09-30","TTM","2026-12-29","2024-12-31","2025-12-31",4,"USD","XNYS","OperatingRevenue"]],"items":[["AAPL",0],["MSFT",1],["GOOG",2],["AMZN",3],["META",4]]}</script>
+<script>
+// The inline JSON contains only escaped text and local-session adjusted closes.
+const {items, details, dates, closes} = JSON.parse(document.getElementById("series").textContent);
+for (const fields of details) fields[10] = closes[fields[10]];
+const series = items.map(([symbol,ref]) => [symbol,...details[ref]]);
+const plot = document.getElementById("plot");
+const palette = ["#b6a1ff", "#60dec5", "#ffbc7b", "#7cbcff", "#fa91bd"];
+const validSeries = new Set(closes.filter(points => {
+  let n=0;
+  for (const v of points) if (v && ++n===2) return true;
+  return false;
+}));
+const usable = series.filter(row => validSeries.has(row[11]));
+function unpack(row) {
+  const values = row[11];
+  return [row[0], Object.fromEntries(dates[row[1]].map((d,i) => [d,values[i]])),row[2]];
+}
+const large = usable.length > 100;
+const bySymbol = new Map(usable.map(row => [row[0],row]));
+const pickers = Array.from({length: 5}, (_, i) => {
+  const select = document.createElement(large ? "input" : "select");
+  select.setAttribute("aria-label", "Symbol " + (i + 1));
+  if (large) {
+    select.placeholder = "Ticker";
+    select.autocomplete = "off";
+    select.spellcheck = false;
+    if (i < 2) select.value = usable[i][0];
+    select.oninput = draw;
+  } else {
+    select.add(new Option("None", ""));
+    usable.forEach(([symbol], j) => select.add(new Option(symbol, String(j))));
+    if (i < 2 && i < usable.length) select.value = String(i);
+    select.onchange = draw;
+  }
+  document.getElementById("pickers").append(select);
+  return select;
+});
+
+function add(parent, tag, text, style) {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  if (style) item.className = style;
+  parent.append(item);
+  return item;
+}
+
+function risk(values) {
+  let peak = values[0], drop = 0;
+  const returns = [];
+  values.forEach((value, i) => {
+    peak = Math.max(peak, value);
+    drop = Math.min(drop, value / peak - 1);
+    if (i) returns.push(value / values[i - 1] - 1);
+  });
+  const mean = returns.reduce((a,b) => a+b,0) / returns.length;
+  const ss = returns.reduce((a,b) => a+(b-mean)**2,0);
+  return [drop, returns.length > 1 ? Math.sqrt(ss / (returns.length-1)) : null];
+}
+
+function draw() {
+  plot.replaceChildren();
+  const choices = pickers.filter(p => p.value.trim()).map(p => large ? bySymbol.get(p.value.trim().toUpperCase()) : usable[p.value]);
+  if (choices.includes(undefined)) {
+    add(plot,"p","Unknown symbol or missing prices.","warn");
+    return;
+  }
+  const selected = [...new Set(choices)].map(unpack);
+  if (choices.length !== selected.length || selected.length < 2) {
+    add(plot,"p",usable.length < 2 ? "Missing prices for comparison." : "Choose at least two distinct symbols.","warn");
+    return;
+  }
+  const common = Object.keys(selected[0][1]).filter(d => selected.every(([,p]) => p[d])).sort();
+  if (common.length < 2) {
+    add(plot,"p","Missing shared dates for comparison.","warn");
+    return;
+  }
+  const first = common[0], last = common[common.length - 1];
+  const lines = selected.map(([,p]) => Object.keys(p).sort().filter(d => d >= first && d <= last)
+    .map(d => [d, p[d] ? 100*p[d]/p[first] : null]));
+  const levels = lines.flat().map(pair => pair[1]).filter(v => v !== null);
+  const low = Math.min(99,...levels), high = Math.max(101,...levels);
+  const x = d => 100*(Date.parse(d)-Date.parse(first))/(Date.parse(last)-Date.parse(first));
+  const y = v => 95-90*(v-low)/(high-low);
+  add(plot,"p","Yahoo Finance · " + first + " → " + last + " · adjusted closes");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 100 100");
+  svg.setAttribute("preserveAspectRatio","none");
+  svg.setAttribute("aria-label","Indexed adjusted closes");
+  plot.append(svg);
+  function path(d,color) {
+    const node = document.createElementNS(svg.namespaceURI,"path");
+    for (const [key,value] of Object.entries({d,stroke:color,fill:"none","stroke-width":"2","vector-effect":"non-scaling-stroke"}))
+      node.setAttribute(key,value);
+    svg.append(node);
+  }
+  path("M0 "+y(100)+" H100","#45495f");
+  const stats = add(plot,"div","","stats");
+  const pct = v => v === null ? "—" : (v*100).toFixed(2)+"%";
+  lines.forEach((line,i) => {
+    let d = "", command = "M";
+    for (const [day,value] of line) {
+      if (value === null) { command="M"; continue; }
+      d += command+x(day)+" "+y(value)+" ";
+      command="L";
+    }
+    path(d,palette[i]);
+    const values = line.map(pair => pair[1]);
+    const [drop,vol] = values.includes(null) ? [null,null] : risk(values);
+    const card = add(stats,"div","");
+    add(card,"b",selected[i][0]+" · "+values[values.length-1].toFixed(2)).style.color=palette[i];
+    add(card,"span","Drawdown "+pct(drop));
+    add(card,"span","Volatility "+pct(vol));
+    if (selected[i][2]) add(card,"small",selected[i][2],"warn");
+  });
+}
+draw();
+
+// Only the browser keeps the user's list and last observed session dates.
+const el = id => document.getElementById(id);
+const key = "stock-visits-v1:" + location.pathname;
+const watch = el("watch"), scope = el("scope"), search = el("search");
+let local = true, saved = {};
+try {
+  saved = JSON.parse(localStorage.getItem(key) || "{}") || {};
+} catch { local = false; }
+let personal = new Set(Array.isArray(saved.list) ? saved.list : []);
+let previous = new Map();
+for (const [info,symbols] of saved.groups || []) {
+  for (const s of symbols) previous.set(s,info);
+}
+let seen = new Map(previous);
+scope.checked = Boolean(saved.only && personal.size);
+watch.value = [...personal].join(", ");
+
+function persist() {
+  try {
+    const groups=new Map();
+    for (const [symbol,info] of seen) {
+      const id=info.join("|");
+      if (!groups.has(id)) groups.set(id,[info,[]]);
+      groups.get(id)[1].push(symbol);
+    }
+    localStorage.setItem(key, JSON.stringify({groups:[...groups.values()],list:[...personal],only:scope.checked}));
+  } catch { local = false; }
+  const absent = [...personal].filter(s => !names.has(s));
+  el("storage").textContent = (local ? "Saved in this browser for this file only. " :
+    "Device storage unavailable. This visit only. ") +
+    (absent.length ? "Not in this snapshot: " + absent.join(", ") : "");
+}
+
+function pager(id, count, start, size, change) {
+  const nav = el(id);
+  nav.replaceChildren();
+  if (count <= size) return;
+  const back = add(nav,"button","Previous");
+  back.disabled = !start;
+  back.onclick = () => change(start-size);
+  add(nav,"span",(start+1)+"–"+Math.min(count,start+size)+" of "+count);
+  const next = add(nav,"button","Next");
+  next.disabled = start+size >= count;
+  next.onclick = () => change(start+size);
+}
+
+function tableRow(row) {
+  const [symbol,,flag,sector,industry,values,day,period,quote,from,to] = row;
+  const tr = document.createElement("tr");
+  const th = add(tr,"th",symbol);
+  th.scope="row";
+  add(th,"small",sector);
+  add(th,"small",industry);
+  if (flag) add(th,"small",flag,"warn");
+  const labels = ["Revenue","Net income","Net margin","Operating margin","Market value","FY growth"];
+  const sources = [day+" "+period,day,day,day,quote,from ? row[14]+" · "+from+" → "+to : ""];
+  values.forEach((value,i) => {
+    const cell = add(tr,"td",value);
+    cell.dataset.label = labels[i];
+    add(cell,"small","Yahoo Finance · "+(sources[i] || "—"));
+  });
+  return tr;
+}
+
+const names = new Set(series.map(r => r[0]));
+const index = series.map(r => [r[0],r[3],r[4]].join(" ").toLowerCase());
+const included = s => !scope.checked || personal.has(s);
+function table(start=0) {
+  const term=search.value.trim().toLowerCase();
+  const results=series.filter((row,i) => included(row[0]) && index[i].includes(term));
+  document.querySelector("tbody").replaceChildren(...results.slice(start,start+10).map(tableRow));
+  el("count").textContent=results.length;
+  el("empty").hidden=results.length!==0;
+  pager("pages",results.length,start,10,n => {
+    table(n);
+    el("companies").scrollIntoView();
+  });
+}
+
+// Reprice both endpoints from this snapshot so vendor adjustments stay consistent.
+function outside(prices, at) {
+  const span=prices.length-1-at;
+  if (at<0 || span<1 || prices.slice(at).some(v => !v)) return null;
+  const history=[];
+  let lastGap=-1;
+  for(let i=0;i<=at;i++) {
+    if(!prices[i]) lastGap=i;
+    if(i>=span && i-span>lastGap) history.push(Math.abs(prices[i]/prices[i-span]-1));
+  }
+  if(history.length<20) return null;
+  history.sort((a,b) => a-b);
+  const limit=history[Math.ceil(.9*history.length)-1];
+  const move=prices[prices.length-1]/prices[at]-1;
+  return Math.abs(move)>limit ? {move,limit} : false;
+}
+
+let moves=[], skipped=new Set();
+function compareVisit() {
+  moves=[];
+  skipped=new Set();
+  const cached = new Map();
+  for(const row of series) {
+    const [symbol,calendar]=row, days=dates[calendar], prices=row[11];
+    const end=days[days.length-1], prior=previous.get(symbol);
+    if(!end || !prices[prices.length-1]) { skipped.add(symbol); continue; }
+    if(!prior || end>prior[0]) seen.set(symbol,[end,row[12],row[13]]);
+    if(!prior || !row[12] || prior[1]!==row[12] || prior[2]!==row[13] || prior[0]>end) {
+      skipped.add(symbol);
+      continue;
+    }
+    if(prior[0]===end) continue;
+    const at=days.indexOf(prior[0]);
+    if(!cached.has(prices)) cached.set(prices,new Map());
+    const ranges=cached.get(prices);
+    if(!ranges.has(at)) ranges.set(at,outside(prices,at));
+    const result=ranges.get(at);
+    if(result===null) skipped.add(symbol);
+    else if(result) moves.push({symbol,from:prior[0],end,...result});
+  }
+  moves.sort((a,b) => Math.abs(b.move)-Math.abs(a.move));
+}
+
+function showChanges(start=0) {
+  const results=moves.filter(m => included(m.symbol));
+  const unavailable=[...skipped].filter(included).length;
+  el("status").textContent=previous.size
+    ? results.length+" outside their usual range. "+unavailable+" without a comparable window."
+    : "First visit. Open a newer report at this same file path to compare.";
+  el("moves").replaceChildren();
+  for(const m of results.slice(start,start+5)) {
+    const p=add(el("moves"),"p","");
+    add(p,"b",m.symbol+"  "+(m.move>0?"+":"")+(m.move*100).toFixed(2)+"%");
+    add(p,"small","Usual range ±"+(m.limit*100).toFixed(2)+"% · Yahoo Finance · "+m.from+" → "+m.end);
+  }
+  pager("movePages",results.length,start,5,showChanges);
+}
+
+function refresh() {
+  scope.disabled=!personal.size;
+  showChanges();
+  table();
+}
+el("save").onclick=() => {
+  const list=[...new Set(watch.value.toUpperCase().split(/[,\s]+/).filter(Boolean))];
+  if(list.length>20) { el("storage").textContent="Enter up to 20 symbols."; return; }
+  personal=new Set(list);
+  watch.value=list.join(", ");
+  scope.checked=Boolean(list.length);
+  persist();
+  refresh();
+};
+watch.onkeydown=e=>{ if(e.key==="Enter") el("save").click(); };
+el("forget").onclick=() => {
+  try { localStorage.removeItem(key); } catch { local=false; }
+  personal.clear();
+  previous.clear();
+  seen.clear();
+  watch.value="";
+  scope.checked=false;
+  moves=[];
+  el("storage").textContent="List and visit history cleared.";
+  refresh();
+};
+scope.onchange=()=>{persist();refresh();};
+search.oninput=()=>table();
+compareVisit();
+persist();
+refresh();
+
+const affected = series.filter(row => row[2]);
+function showIssues(start=0) {
+  const panel=el("issues");
+  panel.replaceChildren();
+  if (!affected.length) add(panel,"p","No flags on available rows.");
+  for (const row of affected.slice(start,start+10)) {
+    add(panel,"p",row[0]+" · "+row[2]);
+  }
+  pager("issuePages",affected.length,start,10,showIssues);
+}
+showIssues();
+
+</script></body></html>

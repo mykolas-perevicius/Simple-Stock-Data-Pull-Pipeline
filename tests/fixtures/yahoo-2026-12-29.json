@@ -1,0 +1,355 @@
+{
+  "AAPL": {
+    "income": [
+      {
+        "symbol": "AAPL",
+        "asOfDate": "2022-09-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": null,
+        "NetIncome": null,
+        "OperatingIncome": null
+      },
+      {
+        "symbol": "AAPL",
+        "asOfDate": "2023-09-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 383285000000.0,
+        "NetIncome": 96995000000.0,
+        "OperatingIncome": 114301000000.0
+      },
+      {
+        "symbol": "AAPL",
+        "asOfDate": "2024-09-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 391035000000.0,
+        "NetIncome": 93736000000.0,
+        "OperatingIncome": 123216000000.0
+      },
+      {
+        "symbol": "AAPL",
+        "asOfDate": "2025-06-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 408625000000.0,
+        "NetIncome": 99280000000.0,
+        "OperatingIncome": 130214000000.0
+      },
+      {
+        "symbol": "AAPL",
+        "asOfDate": "2025-09-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 416161000000.0,
+        "NetIncome": 112010000000.0,
+        "OperatingIncome": 133050000000.0
+      },
+      {
+        "symbol": "AAPL",
+        "asOfDate": "2026-09-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 478834000000.0,
+        "NetIncome": 132175000000.0,
+        "OperatingIncome": 158063000000.0
+      },
+      {
+        "symbol": "AAPL",
+        "asOfDate": "2026-09-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 478834000000.0,
+        "NetIncome": 132175000000.0,
+        "OperatingIncome": 158063000000.0
+      }
+    ],
+    "profile": {
+      "sector": "Technology",
+      "industry": "Consumer Electronics"
+    },
+    "price": {
+      "currency": "USD",
+      "marketCap": 4988898115584,
+      "regularMarketTime": "2026-12-29 15:39:07"
+    }
+  },
+  "MSFT": {
+    "income": [
+      {
+        "symbol": "MSFT",
+        "asOfDate": "2023-06-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 211915000000.0,
+        "NetIncome": 72361000000.0,
+        "OperatingIncome": 88523000000.0
+      },
+      {
+        "symbol": "MSFT",
+        "asOfDate": "2024-06-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 245122000000.0,
+        "NetIncome": 88136000000.0,
+        "OperatingIncome": 109433000000.0
+      },
+      {
+        "symbol": "MSFT",
+        "asOfDate": "2025-06-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 281724000000.0,
+        "NetIncome": 101832000000.0,
+        "OperatingIncome": 128528000000.0
+      },
+      {
+        "symbol": "MSFT",
+        "asOfDate": "2025-06-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 281724000000.0,
+        "NetIncome": 101832000000.0,
+        "OperatingIncome": 128528000000.0
+      },
+      {
+        "symbol": "MSFT",
+        "asOfDate": "2026-06-30",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 331839000000.0,
+        "NetIncome": 133749000000.0,
+        "OperatingIncome": 155237000000.0
+      },
+      {
+        "symbol": "MSFT",
+        "asOfDate": "2026-09-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 346445000000.0,
+        "NetIncome": 142631000000.0,
+        "OperatingIncome": 163191000000.0
+      }
+    ],
+    "profile": {
+      "sector": "Technology",
+      "industry": "Software - Infrastructure"
+    },
+    "price": {
+      "currency": "USD",
+      "marketCap": 3425889157120,
+      "regularMarketTime": "2026-12-29 15:39:12"
+    }
+  },
+  "GOOG": {
+    "income": [
+      {
+        "symbol": "GOOG",
+        "asOfDate": "2022-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 282836000000.0,
+        "NetIncome": 59972000000.0,
+        "OperatingIncome": 74842000000.0
+      },
+      {
+        "symbol": "GOOG",
+        "asOfDate": "2023-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 307394000000.0,
+        "NetIncome": 73795000000.0,
+        "OperatingIncome": 84293000000.0
+      },
+      {
+        "symbol": "GOOG",
+        "asOfDate": "2024-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 350018000000.0,
+        "NetIncome": 100118000000.0,
+        "OperatingIncome": 112390000000.0
+      },
+      {
+        "symbol": "GOOG",
+        "asOfDate": "2025-06-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 371399000000.0,
+        "NetIncome": 115573000000.0,
+        "OperatingIncome": 121370000000.0
+      },
+      {
+        "symbol": "GOOG",
+        "asOfDate": "2025-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 402836000000.0,
+        "NetIncome": 132170000000.0,
+        "OperatingIncome": 129039000000.0
+      },
+      {
+        "symbol": "GOOG",
+        "asOfDate": "2026-09-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 471098000000.0,
+        "NetIncome": 235694000000.0,
+        "OperatingIncome": 156976000000.0
+      }
+    ],
+    "profile": {
+      "sector": "Communication Services",
+      "industry": "Internet Content & Information"
+    },
+    "price": {
+      "currency": "USD",
+      "marketCap": 3471579545600,
+      "regularMarketTime": "2026-12-29 15:39:15"
+    }
+  },
+  "AMZN": {
+    "income": [
+      {
+        "symbol": "AMZN",
+        "asOfDate": "2022-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 513983000000.0,
+        "NetIncome": -2722000000.0,
+        "OperatingIncome": 12248000000.0
+      },
+      {
+        "symbol": "AMZN",
+        "asOfDate": "2023-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 574785000000.0,
+        "NetIncome": 30425000000.0,
+        "OperatingIncome": 36852000000.0
+      },
+      {
+        "symbol": "AMZN",
+        "asOfDate": "2024-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 637959000000.0,
+        "NetIncome": 59248000000.0,
+        "OperatingIncome": 68593000000.0
+      },
+      {
+        "symbol": "AMZN",
+        "asOfDate": "2025-06-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 670038000000.0,
+        "NetIncome": 70623000000.0,
+        "OperatingIncome": 76190000000.0
+      },
+      {
+        "symbol": "AMZN",
+        "asOfDate": "2025-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 716924000000.0,
+        "NetIncome": 77670000000.0,
+        "OperatingIncome": 79975000000.0
+      },
+      {
+        "symbol": "AMZN",
+        "asOfDate": "2026-09-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 797455000000.0,
+        "NetIncome": 134779000000.0,
+        "OperatingIncome": 104366000000.0
+      }
+    ],
+    "profile": {
+      "sector": "Consumer Cyclical",
+      "industry": "Internet Retail"
+    },
+    "price": {
+      "currency": "USD",
+      "marketCap": 2960312762368,
+      "regularMarketTime": "2026-12-29 15:39:19"
+    }
+  },
+  "META": {
+    "income": [
+      {
+        "symbol": "META",
+        "asOfDate": "2021-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": null,
+        "NetIncome": null,
+        "OperatingIncome": null
+      },
+      {
+        "symbol": "META",
+        "asOfDate": "2022-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 115801000000.0,
+        "NetIncome": 23200000000.0,
+        "OperatingIncome": 28944000000.0
+      },
+      {
+        "symbol": "META",
+        "asOfDate": "2023-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 133844000000.0,
+        "NetIncome": 39098000000.0,
+        "OperatingIncome": 46751000000.0
+      },
+      {
+        "symbol": "META",
+        "asOfDate": "2024-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 162779000000.0,
+        "NetIncome": 62360000000.0,
+        "OperatingIncome": 69380000000.0
+      },
+      {
+        "symbol": "META",
+        "asOfDate": "2025-06-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 176758000000.0,
+        "NetIncome": 71507000000.0,
+        "OperatingIncome": 78712000000.0
+      },
+      {
+        "symbol": "META",
+        "asOfDate": "2025-12-31",
+        "periodType": "12M",
+        "currencyCode": "USD",
+        "OperatingRevenue": 198382000000.0,
+        "NetIncome": 60458000000.0,
+        "OperatingIncome": 83276000000.0
+      },
+      {
+        "symbol": "META",
+        "asOfDate": "2026-09-30",
+        "periodType": "TTM",
+        "currencyCode": "USD",
+        "OperatingRevenue": 237818000000.0,
+        "NetIncome": 75249000000.0,
+        "OperatingIncome": 79380000000.0
+      }
+    ],
+    "profile": {
+      "sector": "Communication Services",
+      "industry": "Internet Content & Information"
+    },
+    "price": {
+      "currency": "USD",
+      "marketCap": 1845682896896,
+      "regularMarketTime": "2026-12-29 15:39:22"
+    }
+  }
+}

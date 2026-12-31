@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial snapshot · $date</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;margin:0;background:#0c0e15;color:#f3f4fb;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1440px;padding:32px 4%;margin:auto}
+header,.row,h2,.key,.bar,.split,footer{display:flex;align-items:center;gap:12px}
+header,.row,footer{justify-content:space-between}
+header{border-bottom:1px solid #2a2d38;padding-bottom:18px;color:#bfc3d5}
+.logo{display:flex;gap:10px;align-items:center;font-weight:650;letter-spacing:2.5px;font-size:12px;color:#dfd6ff}
+time{font:13px monospace}
+h1{font-size:clamp(32px,4vw,48px);letter-spacing:-.05em;margin:25px 0 0;line-height:1.2;font-weight:600}
+p,small,footer{color:#a8afc4}p{margin:6px 0 0;font-size:13px}
+small{display:block;font-size:11px;font-weight:400;margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0 18px}
+section{border:1px solid #2a2e3c;border-radius:18px;background:#151822;padding:24px;min-width:0}
+h2{font-size:19px;letter-spacing:-.4px;margin:0;font-weight:600}
+em{color:#c7b8ff;background:#29253f;padding:3px 8px;font:600 11px system-ui;border-radius:6px;letter-spacing:.5px}
+.split{margin-top:21px;gap:6%}.ring{position:relative;width:32%;flex:none}
+.ring svg{display:block;transform:rotate(-90deg);fill:none;stroke-width:11}
+.ring div{position:absolute;inset:0;display:grid;align-content:center;text-align:center}
+strong{font-size:clamp(18px,2vw,28px);letter-spacing:-1px}
+.legend,.bar div{flex:1;min-width:0}.key b{white-space:nowrap}.key{padding:11px 0;font-size:13px;gap:8px}.key+.key{border-top:1px solid #2a2d39}
+.key i{height:9px;width:9px;border-radius:3px;flex:none}.key b{margin-left:auto}
+.bars{margin-top:22px;display:grid;gap:16px}.bar{font-size:13px}.bar small{margin:0}
+.bar b:first-child{width:48px;flex:none}.bar b:last-child{width:55px;text-align:right;color:#6ae4c8}
+.bar div,.bar i{height:8px;border-radius:8px;background:#292e3d}.bar i{display:block;background:#60dec5}
+.loss i{background:#ff919e}.loss b:last-child{color:#ff919e}
+input{border:1px solid #363c4f;background:#10131c;border-radius:10px;padding:10px 14px;color:white;font:inherit;width:265px;max-width:100%}
+input:focus{outline:2px solid #b6a1ff}input::placeholder{color:#abb0c2}
+table{width:100%;border-collapse:collapse;text-align:right;margin-top:15px;font-size:14px}
+th,td{padding:14px 5px;border-top:1px solid #292d39}thead th{font-size:12px;color:#b8bfd3;font-weight:500;border:0}
+th:first-child{text-align:left}tbody th{font-size:15px}tbody tr:hover{background:#1d2130}td{font-weight:550}
+footer{font-size:12px;margin:16px 0} [hidden]{display:none!important}
+@media(max-width:1120px){.grid{grid-template-columns:1fr}.ring{max-width:175px}table{font-size:13px}}
+@media(max-width:960px){
+table,tbody,tr,td,th{display:block}thead{display:none}tbody tr{border-top:1px solid #363a4c;padding:14px 0}
+td,th{border:none;padding:6px 0}td:before{content:attr(data-label);float:left;color:#bfc4d7;font-weight:400}
+tbody th{font-size:18px;color:#c9baff}td small{margin:0}footer{display:block}}
+@media(max-width:600px){
+main{padding:20px 14px}header{font-size:11px;gap:4px}.logo{font-size:10px;letter-spacing:1.6px}time{font-size:12px}
+section{padding:17px;border-radius:14px}h2{font-size:17px}p{font-size:12px}.grid{margin:18px 0 12px;gap:12px}
+.split{gap:12px;margin-top:10px}.ring{width:29%}.key{font-size:12px;gap:5px;padding:9px 0}.key small{font-size:10px}
+.bar{display:grid;grid-template-columns:48px 1fr 54px;gap:2px 10px}.bar small{grid-column:2;grid-row:2;font-size:10px}
+.bars{gap:8px;margin-top:14px}.row{display:grid;grid-template-columns:1fr}input{width:100%;font-size:16px}
+}
+
+.warn{color:#ffc07e}.brief{margin:16px 0 20px;font-size:15px;color:#d8dcf0;max-width:950px}
+#pickers input{width:130px;min-width:0}
+#pickers,.stats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+select{color:#f4f0ff;background:#222536;max-width:145px;padding:8px;border:1px solid #444960;border-radius:8px;font-size:14px}
+#plot svg{display:block;width:100%;height:230px;margin:12px 0}
+.stats div{background:#10131c;border-radius:9px;padding:10px 12px;flex:1;min-width:175px}
+.stats span{display:block;font-size:13px;margin-top:6px}.stats small{max-width:260px}
+@media(max-width:600px){#pickers input,select{width:30%;font-size:16px}.stats div{min-width:130px}.brief{font-size:14px}#plot svg{height:165px}}
+button{background:#28253e;color:#e5ddff;border:1px solid #544e77;border-radius:9px;padding:10px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid #60dec5}
+nav,.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+nav{justify-content:center}
+#changes{margin-bottom:16px;border-color:#3e465c}
+#changes h2{color:#80e6d2}
+#moves p{border-bottom:1px solid #343849;padding:7px 0;color:#e3e6ef}
+#moves b{color:#80e6d2}
+#watch{flex:1;min-width:140px}
+#companies{scroll-margin:16px}
+#scope{accent-color:#60dec5;width:auto}
+#quality{margin-bottom:18px}
+.qualityCounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:16px 0}
+.qualityCounts div{border-left:2px solid #ffbc7b;padding-left:10px;color:#c4cbda;font-size:12px}
+.qualityCounts strong{display:block;color:#f3f4fb;font-size:22px}
+summary{cursor:pointer;color:#ded4ff;padding-top:12px}
+#issues p{border-top:1px solid #303441;padding:8px 0}
+</style></head>
+<body><main>
+<header><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#b6a1ff"/><path stroke="#181525" stroke-width="4" d="M7 21V14M14 21V7M21 21V10"/></svg> STOCK DATA</div><time>Snapshot · $date</time></header>
+<h1>Financial snapshot</h1>
+<p>Yahoo Finance · $count symbols · $failed failed · Not financial advice.</p>
+<p class="brief">$summary</p>
+<section id="changes"><h2>Since your last visit</h2>
+<p id="status" role="status"></p><div id="moves"></div><nav id="movePages"></nav>
+<p>A move stands out when its size exceeds the 90th percentile of that symbol’s earlier absolute returns over the same number of trading sessions, using at least 20 complete windows.</p>
+<div class="controls"><label for="watch">My list</label><input id="watch" maxlength="360" placeholder="AAPL, MSFT" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="save">Save list</button></div>
+<div class="controls"><label><input id="scope" type="checkbox"> Only my list in changes and table</label><button id="forget">Clear device data</button></div>
+<p id="storage" role="status"></p></section>
+<section><h2>Adjusted price comparison</h2>
+<p>Choose two to five symbols. Each starts at 100 on the first shared close. Local currency returns, without conversion.</p>
+<div id="pickers"></div>
+<div id="plot" aria-live="polite"></div>
+<p>Drawdown is the largest percentage decline from an earlier peak in this window.</p>
+<p>Volatility is the sample standard deviation of daily percentage returns in this window.</p>
+<p>Gaps break lines and leave risk figures blank. Dates are local exchange sessions.</p>
+</section>
+<div class="grid">$charts</div>
+<section id="quality"><h2>Data quality</h2>
+<p>Symbols affected · Yahoo Finance · $date. A symbol can appear in more than one group.</p>
+<div class="qualityCounts">$quality_counts</div>
+<p>Missing prices include gaps. A quote is stale before the last closed session, or after five days without a calendar.</p>
+<p>Adjacent adjusted closes within 3% of a 2, 3, 4, 5 or 10-fold change in either direction resemble a split. The cause is unconfirmed.</p>
+<details><summary>Check symbols and reasons</summary><div id="issues"></div><nav id="issuePages"></nav>$missing</details>
+</section>
+<section id="companies"><div class="row"><h2>Companies <em id="count">$count</em></h2>
+<input id="search" type="search" aria-label="Search companies" placeholder="Search ticker, sector or industry"></div>
+<table><thead><tr><th>Symbol / Sector</th><th>Revenue</th><th>Net income</th><th>Net margin</th><th>Operating margin</th><th>Market value</th><th>FY growth</th></tr></thead>
+<tbody>$rows</tbody></table><nav id="pages"></nav><p hidden id="empty">No matching companies.</p>
+</section>
+<footer><span>Currencies are kept separate. No conversion. Missing or invalid currency excluded from totals · $excluded</span>
+<span>— unavailable · K thousand · M million · B billion · T trillion</span></footer>
+</main>
+<script type="application/json" id="series">$data</script>
+<script>
+$compare
+$visit
+</script></body></html>
