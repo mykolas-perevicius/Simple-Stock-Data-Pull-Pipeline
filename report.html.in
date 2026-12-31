@@ -67,12 +67,18 @@ nav{justify-content:center}
 #watch{flex:1;min-width:140px}
 #companies{scroll-margin:16px}
 #scope{accent-color:#60dec5;width:auto}
+#quality{margin-bottom:18px}
+.qualityCounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:16px 0}
+.qualityCounts div{border-left:2px solid #ffbc7b;padding-left:10px;color:#c4cbda;font-size:12px}
+.qualityCounts strong{display:block;color:#f3f4fb;font-size:22px}
+summary{cursor:pointer;color:#ded4ff;padding-top:12px}
+#issues p{border-top:1px solid #303441;padding:8px 0}
 </style></head>
 <body><main>
 <header><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#b6a1ff"/><path stroke="#181525" stroke-width="4" d="M7 21V14M14 21V7M21 21V10"/></svg> STOCK DATA</div><time>Snapshot · $date</time></header>
 <h1>Financial snapshot</h1>
-<p>Yahoo Finance · $count companies · $failed failed · Not financial advice.</p>
-<p class="brief">$summary</p>$missing
+<p>Yahoo Finance · $count symbols · $failed failed · Not financial advice.</p>
+<p class="brief">$summary</p>
 <section id="changes"><h2>Since your last visit</h2>
 <p id="status" role="status"></p><div id="moves"></div><nav id="movePages"></nav>
 <p>A move stands out when its size exceeds the 90th percentile of that symbol’s earlier absolute returns over the same number of trading sessions, using at least 20 complete windows.</p>
@@ -88,6 +94,13 @@ nav{justify-content:center}
 <p>Gaps break lines and leave risk figures blank. Dates are local exchange sessions.</p>
 </section>
 <div class="grid">$charts</div>
+<section id="quality"><h2>Data quality</h2>
+<p>Symbols affected · Yahoo Finance · $date. A symbol can appear in more than one group.</p>
+<div class="qualityCounts">$quality_counts</div>
+<p>Missing prices include gaps. A quote is stale before the last closed session, or after five days without a calendar.</p>
+<p>Adjacent adjusted closes within 3% of a 2, 3, 4, 5 or 10-fold change in either direction resemble a split. The cause is unconfirmed.</p>
+<details><summary>Check symbols and reasons</summary><div id="issues"></div><nav id="issuePages"></nav>$missing</details>
+</section>
 <section id="companies"><div class="row"><h2>Companies <em id="count">$count</em></h2>
 <input id="search" type="search" aria-label="Search companies" placeholder="Search ticker, sector or industry"></div>
 <table><thead><tr><th>Symbol / Sector</th><th>Revenue</th><th>Net income</th><th>Net margin</th><th>Operating margin</th><th>Market value</th><th>FY growth</th></tr></thead>

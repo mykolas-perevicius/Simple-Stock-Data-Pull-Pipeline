@@ -53,7 +53,7 @@ function tableRow(row) {
   add(th,"small",industry);
   if (flag) add(th,"small",flag,"warn");
   const labels = ["Revenue","Net income","Net margin","Operating margin","Market value","FY growth"];
-  const sources = [day+" "+period,day,day,day,quote,from ? from+" → "+to : ""];
+  const sources = [day+" "+period,day,day,day,quote,from ? row[14]+" · "+from+" → "+to : ""];
   values.forEach((value,i) => {
     const cell = add(tr,"td",value);
     cell.dataset.label = labels[i];
@@ -166,3 +166,15 @@ search.oninput=()=>table();
 compareVisit();
 persist();
 refresh();
+
+const affected = series.filter(row => row[2]);
+function showIssues(start=0) {
+  const panel=el("issues");
+  panel.replaceChildren();
+  if (!affected.length) add(panel,"p","No flags on available rows.");
+  for (const row of affected.slice(start,start+10)) {
+    add(panel,"p",row[0]+" · "+row[2]);
+  }
+  pager("issuePages",affected.length,start,10,showIssues);
+}
+showIssues();

@@ -28,7 +28,7 @@ def generate():
             [100, 120, 90, 99, 105],
             [None, 200, 210, 190, 180],
             [50, 60, None, 55, 58],
-            [10, 11, 12, 13, 14],
+            [10, 11, 12, 13, 26],
             [12, 11, 12, 11, None],
             [15, 14, 15, 17, 18],
         ][i]
@@ -60,9 +60,9 @@ def generate():
             20,
             20 / revenue,
             30 / revenue,
-            300 + increment * 30,
+            None if symbol == "FFF" else 300 + increment * 30,
             "USD",
-            f"2025-01-{9 + increment:02d}",
+            "2025-01-08" if symbol == "EEE" else f"2025-01-{9 + increment:02d}",
             0.25,
             "2023-12-31",
             "2024-12-31",
@@ -71,6 +71,7 @@ def generate():
             80,
             100,
             prices,
+            growth_field="TotalRevenue",
         )
 
     with patch("pipeline.Yahoo") as yahoo:
@@ -149,6 +150,23 @@ def check(engine, figures):
         page.context.set_offline(True)
         body = page.locator("body").inner_text()
         assert not re.search(FORBIDDEN, body, re.IGNORECASE)
+        page.locator("#quality summary").click()
+        assert page.locator("#quality").is_visible()
+        for key, total in [
+            ("missing_prices", 3),
+            ("stale_quotes", 1),
+            ("split_like", 1),
+            ("blanks", 1),
+        ]:
+            assert len(figures["quality"][key]) == total
+            assert page.locator(f'[data-quality="{key}"]').inner_text() == str(total)
+        assert "Possible split" in page.locator("#issues").inner_text()
+        assert (
+            "Market value missing or nonpositive"
+            in page.locator("#issues").inner_text()
+        )
+        assert "share classes" in body
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert (
             "AAA market value changed +10.00%" in body
             and round(figures["market_moves"]["AAA"], 2) == 0.1

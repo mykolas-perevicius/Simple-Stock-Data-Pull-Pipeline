@@ -12,7 +12,7 @@ from yahooquery import Ticker
 from yahooquery.session_management import setup_session
 
 from history import Stock, currency
-from prices import daily, market_date
+from prices import daily, major_currency, market_date
 
 
 class PacedSession(Session):
@@ -75,37 +75,48 @@ def number(value):
     return result if math.isfinite(result) else None
 
 
-def sales(row):
-    for key in ("TotalRevenue", "totalRevenue", "OperatingRevenue"):
-        value = number(row.get(key))
-        if value is not None:
-            return value
-    return None
+def revenue_fields(row):
+    total = number(row.get("TotalRevenue"))
+    if total is None:
+        total = number(row.get("totalRevenue"))
+    return {
+        "TotalRevenue": total,
+        "OperatingRevenue": number(row.get("OperatingRevenue")),
+    }
 
 
 def annual_growth(frame, code):
-    if "periodType" not in frame or not currency(code):
-        return None, "", "", None, None
+    def blank(reason):
+        return None, "", "", None, None, "", reason
+
+    if not currency(code):
+        return blank("unknown statement currency")
+    if "periodType" not in frame:
+        return blank("missing fiscal periods")
     annual = frame[frame.periodType == "12M"].sort_values("asOfDate")
     if len(annual) < 2:
-        return None, "", "", None, None
+        return blank("fewer than two fiscal years")
     a, b = annual.iloc[-2], annual.iloc[-1]
-    old, new = sales(a), sales(b)
-    if (
-        not old
-        or old < 0
-        or new is None
-        or not 350 <= (b.asOfDate - a.asOfDate).days <= 380
-        or any(clean(r.get("currencyCode")) != code for r in (a, b))
-    ):
-        return None, "", "", None, None
-    return (
-        new / old - 1,
-        a.asOfDate.date().isoformat(),
-        b.asOfDate.date().isoformat(),
-        old,
-        new,
-    )
+    if not 350 <= (b.asOfDate - a.asOfDate).days <= 380:
+        return blank("fiscal dates outside 350–380 days")
+    if any(clean(r.get("currencyCode")) != code for r in (a, b)):
+        return blank("statement currencies differ or are missing")
+    earlier, later = revenue_fields(a), revenue_fields(b)
+    for field, old in earlier.items():
+        new = later[field]
+        if old is not None and new is not None:
+            if old <= 0:
+                return blank("nonpositive base revenue")
+            return (
+                new / old - 1,
+                a.asOfDate.date().isoformat(),
+                b.asOfDate.date().isoformat(),
+                old,
+                new,
+                field,
+                "",
+            )
+    return blank("no common revenue field")
 
 
 def parse(symbol, income, profiles, price=None):
@@ -127,7 +138,9 @@ def parse(symbol, income, profiles, price=None):
     if len(choices.drop_duplicates()) > 1:
         raise MissingData("conflicting statements")
     latest = choices.iloc[-1]
-    revenue = sales(latest)
+    revenue = next(
+        (value for value in revenue_fields(latest).values() if value is not None), None
+    )
     if revenue is None:
         raise MissingData("missing revenue")
     profile = profiles.get(symbol) if isinstance(profiles, dict) else None
@@ -144,7 +157,8 @@ def parse(symbol, income, profiles, price=None):
     if not isinstance(quote, dict) or quote.get("symbol", symbol) != symbol:
         quote = {}
     quote_date = market_date(quote)
-    growth, start, end, old, new = annual_growth(frame, code)
+    growth, start, end, old, new, field, reason = annual_growth(frame, code)
+    cap = number(quote.get("marketCap"))
     return Stock(
         symbol,
         latest.asOfDate.date().isoformat(),
@@ -153,10 +167,10 @@ def parse(symbol, income, profiles, price=None):
         industry,
         code,
         net,
-        net / revenue if revenue and net is not None else None,
-        operating / revenue if revenue and operating is not None else None,
-        number(quote.get("marketCap")),
-        clean(quote.get("currency")),
+        net / revenue if revenue > 0 and net is not None else None,
+        operating / revenue if revenue > 0 and operating is not None else None,
+        cap if cap is not None and cap > 0 else None,
+        major_currency(clean(quote.get("currency"))),
         quote_date,
         growth,
         start,
@@ -165,6 +179,8 @@ def parse(symbol, income, profiles, price=None):
         operating,
         old,
         new,
+        growth_field=field,
+        growth_reason=reason,
     )
 
 

@@ -57,11 +57,21 @@ def sessions(name, as_of):
     return tuple(closes[closes <= cutoff].tail(63).index.strftime("%Y-%m-%d"))
 
 
+def major_currency(code):
+    # Yahoo reports London prices in pence but market capitalization in pounds.
+    return "GBP" if code == "GBp" else code
+
+
 def daily(symbol, payload, as_of, quote_currency):
     result = payload["chart"]["result"][0]
     meta = result["meta"]
-    code = meta.get("currency")
-    if meta.get("symbol") != symbol or not currency(code) or code != quote_currency:
+    unit = meta.get("currency")
+    code = major_currency(unit)
+    if (
+        meta.get("symbol") != symbol
+        or not currency(code)
+        or code != major_currency(quote_currency)
+    ):
         return "{}"
     name = EXCHANGES.get(meta.get("exchangeName"))
     if not name:
@@ -80,6 +90,8 @@ def daily(symbol, payload, as_of, quote_currency):
             continue
         if type(value) not in (float, int) or not math.isfinite(value) or value <= 0:
             value = None
+        elif unit == "GBp":
+            value /= 100
         if day in seen and points[day] != value:
             value = None
         points[day] = value

@@ -5,6 +5,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright/python:v1.56.0-noble
     timeout-minutes: 15
     env:
       SYNTHETIC_ONLY: "1"
@@ -16,6 +17,5 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m pip install playwright==1.56.0
-      - run: python -m playwright install --with-deps chromium firefox webkit
       - run: python -m unittest discover -s tests -v
       - run: python browser_test.py

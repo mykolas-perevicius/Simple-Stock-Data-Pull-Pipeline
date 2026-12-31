@@ -36,7 +36,7 @@ Open `report.html` in a browser. All data, styles, charts and search code are em
 
 The changes command compares the last two completed downloads, including newly available and absent symbols. A missing symbol could have failed or been removed from the input. Monetary differences are shown only when the currency matches. With just one run, download again when you want a comparison.
 
-For a custom output such as `portfolio.csv`, use its matching database.
+For a custom output such as `portfolio.csv`, use `python pipeline.py --output portfolio.csv report` or `python pipeline.py --output portfolio.csv changes`. These read `portfolio.csv.sqlite3`. An explicit `--database` takes precedence. Both commands print the database path.
 
 ```bash
 python pipeline.py report --database portfolio.csv.sqlite3 --html portfolio.html
@@ -85,12 +85,16 @@ The separate script reads SQLite directly and prints unrounded JSON. It recomput
 
 ### Reading the figures
 
-- Yahoo Finance supplies statement dates, revenue, net income, operating income and statement currency. Net and operating margins divide the corresponding income by revenue. A zero denominator leaves the margin blank.
-- The market value uses Yahoo's `price.marketCap`, quote currency and regular market date. Quote and statement currencies can differ. Missing optional values appear as — and do not disqualify a stock.
-- The growth chart ranks up to five companies by revenue change between their latest two consecutive full fiscal years. It uses matching statement currencies and a positive base. The latest revenue column may instead cover the trailing twelve months (TTM).
-- Sector totals use each company's latest statement. Dates may differ. Each currency has its own totals. No exchange rates are applied. Unknown or malformed currency codes are excluded from totals.
+- Yahoo Finance supplies statement dates, revenue, net income, operating income and statement currency. Net and operating margins divide the corresponding income by revenue. A zero or negative denominator leaves both margins blank.
+- The market value uses Yahoo's `price.marketCap`, quote currency and regular market date. Quote and statement currencies can differ. When Yahoo uses `GBp`, adjusted closes are divided by 100 to express them in GBP. Market value is already in pounds and keeps its amount. The summary requires positive values in the same currency and a later quote date. Missing optional values appear as — and do not disqualify a stock.
+- The growth chart ranks up to five companies by revenue change between their latest two consecutive full fiscal years. The two fiscal dates must be 350–380 days apart with matching currencies and a positive base. Both years must provide total revenue or, as a fallback, both must provide operating revenue. SQLite records the chosen field in `growth_field` and explains unavailable growth in `growth_reason`. Old snapshots without a recorded field show a blank until refreshed. The latest revenue column may instead cover the trailing twelve months (TTM).
+- Sector totals include one row per symbol. Multiple share classes may count one company more than once. No issuer ID is available for reliable deduplication. Dates may differ. Each currency has its own totals. No exchange rates are applied. Unknown or malformed currency codes are excluded from totals.
 
 These figures are for research and are not financial advice.
+
+### Data quality
+
+The report counts symbols with missing adjusted closes, stale quotes, possible split ratios and blank fields. Expand **Check symbols and reasons** for the dates and explanations. A ratio within 3% of 2, 3, 4, 5 or 10 between consecutive available sessions in either direction is a flag for review. Gaps break the comparison. A flag does not establish that a split occurred, and prices are left unchanged.
 
 ### Sample report · 2026-12-29
 
@@ -115,7 +119,7 @@ python pipeline.py --input tickers.csv --output portfolio.csv
 
 Spaces around symbols are trimmed. Symbols are uppercased and duplicates are fetched once, in first-seen order. Blank symbols are rejected. Use an existing output directory and one process per output file.
 
-- **After an interruption**, rerun the same command. The pipeline reuses successful rows from `portfolio.csv.sqlite3` and skips exhausted failures until you explicitly use `--resume`. If a stop happened just after the last database commit, use `--resume` to avoid starting a fresh run. Keep the same input order and output path. A different list requires a different output path or `--fresh`.
+- **After an interruption**, rerun the same command within 24 hours of the original UTC start. Older unfinished snapshots stop before fetching. Choose `--resume` to reuse the original snapshot or `--fresh` for a new one. Reuse prints the original start time. An explicit resume can mix collection dates, so check the quote dates. The pipeline reuses successful rows from `portfolio.csv.sqlite3` and skips exhausted failures until you explicitly use `--resume`. If a stop happened just after the last database commit, use `--resume` to avoid starting a fresh run. Keep the same input order and output path. A different list requires a different output path or `--fresh`.
 - **After completion**, check `portfolio.failures.csv` for symbols and reasons. To retry only failures, run `python pipeline.py --input tickers.csv --output portfolio.csv --resume`. Recovered symbols disappear from the report.
 - **To refresh all fundamentals**, run the original command again after completion. Use `--fresh` to discard an unfinished checkpoint and start over. Reused rows may be older than newly fetched rows.
 
@@ -152,11 +156,11 @@ To exercise the local HTML in Playwright's Chromium, WebKit and Firefox at 402 �
 
 ```bash
 python -m pip install playwright==1.56.0
-python -m playwright install --with-deps chromium firefox webkit
+python -m playwright install chromium firefox webkit
 python browser_test.py
 ```
 
-The browser test creates two snapshots with invented data, blocks HTTP requests and checks the displayed numbers against the independent script.
+GitHub Actions uses the prebuilt Playwright browser image. The browser test creates two snapshots with invented data, blocks HTTP requests and checks the displayed numbers against the independent script.
 
 ## Reproducing the scale test
 

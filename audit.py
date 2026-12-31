@@ -7,6 +7,7 @@ import json
 import sqlite3
 from collections import Counter
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 from statistics import stdev
 
@@ -47,6 +48,51 @@ def comparison(points):
     return result
 
 
+def check_quality(r, points, stamp):
+    reasons = {}
+    if not points or None in points.values():
+        reasons["missing_prices"] = "one or more unavailable adjusted closes"
+    quote = r["quote_date"]
+    if quote:
+        late = (
+            quote < max(points)
+            if points
+            else (date.fromisoformat(stamp[:10]) - date.fromisoformat(quote)).days > 5
+        )
+        if late:
+            reasons["stale_quotes"] = quote
+    jumps = []
+    for (left, a), (right, b) in itertools.pairwise(sorted(points.items())):
+        if (
+            a
+            and b
+            and any(
+                0.97 * f <= max(a, b) / min(a, b) <= 1.03 * f for f in [2, 3, 4, 5, 10]
+            )
+        ):
+            jumps.append([left, right])
+    if jumps:
+        reasons["split_like"] = jumps
+    absent = [
+        name
+        for name in (
+            "market_cap",
+            "net_income",
+            "net_margin",
+            "operating_margin",
+            "growth",
+        )
+        if r[name] is None
+    ]
+    if not quote:
+        absent.append("quote_date")
+    if not valid(r["quote_currency"]):
+        absent.append("quote_currency")
+    if absent:
+        reasons["blanks"] = absent
+    return reasons
+
+
 def audit(db, symbols=()):
     db.row_factory = sqlite3.Row
     runs = list(
@@ -58,14 +104,20 @@ def audit(db, symbols=()):
         raise ValueError("No completed run")
 
     def records(run):
-        return {
+        rows = {
             row["symbol"]: dict(row)
             for row in db.execute(
                 "SELECT * FROM history WHERE run_id=? ORDER BY symbol", (run["id"],)
             )
         }
 
+        for row in rows.values():
+            if row["quote_currency"] == "GBp":
+                row["quote_currency"] = "GBP"
+        return rows
+
     rows = records(runs[0])
+    issues = {k: [] for k in ("missing_prices", "stale_quotes", "split_like", "blanks")}
     sectors = {}
     totals = Counter()
     missing = 0
@@ -83,13 +135,33 @@ def audit(db, symbols=()):
         ]:
             r[margin] = (
                 r[field] / r["revenue"]
-                if r["revenue"] and r.get(field) is not None
+                if r["revenue"] > 0 and r.get(field) is not None
                 else None
             )
         r["growth"] = (
-            r["annual_new"] / r["annual_old"] - 1 if r.get("annual_old") else None
+            r["annual_new"] / r["annual_old"] - 1
+            if r.get("growth_field") in ("TotalRevenue", "OperatingRevenue")
+            and valid(code)
+            and (r.get("annual_old") or 0) > 0
+            and r.get("annual_new") is not None
+            and r["growth_start"]
+            and r["growth_end"]
+            and 350
+            <= (
+                date.fromisoformat(r["growth_end"])
+                - date.fromisoformat(r["growth_start"])
+            ).days
+            <= 380
+            else None
         )
+        if r["growth"] is None:
+            r["growth_start"] = r["growth_end"] = ""
+        if r["market_cap"] is not None and r["market_cap"] <= 0:
+            r["market_cap"] = None
         points = json.loads(r.pop("prices", "{}")).get("points", {})
+        r["quality"] = check_quality(r, points, runs[0]["started"])
+        for issue in r["quality"]:
+            issues[issue].append(symbol)
         r["missing_sessions"] = sum(p is None for p in points.values())
         if sum(map(bool, points.values())) >= 2:
             available[symbol] = points
@@ -105,6 +177,7 @@ def audit(db, symbols=()):
                 and a["market_cap"]
                 and a["market_cap"] > 0
                 and b["market_cap"] is not None
+                and b["market_cap"] > 0
                 and a["quote_date"]
                 and b["quote_date"] > a["quote_date"]
                 and valid(a["quote_currency"])
@@ -133,6 +206,8 @@ def audit(db, symbols=()):
         "failed": runs[0]["failures"],
         "excluded": missing,
         "totals": totals,
+        "totals_note": "Symbol totals can count a company multiple times through share classes.",
+        "quality": issues,
         "sectors": sectors,
         "rows": rows,
         "summary": counts,
@@ -176,9 +251,33 @@ def verify(db, folder, output="stocks.csv"):
     for row in db.execute(
         "SELECT h.*,r.data FROM history h JOIN results r USING(symbol) WHERE h.run_id=(SELECT max(id) FROM snapshots)"
     ):
-        assert list(row)[1:-1] == json.loads(row["data"])
+        saved = json.loads(row["data"])
+        columns = row.keys()[1:-1]
+        # Older checkpoint tuples lack newer optional fields added by migration.
+        defaults = {
+            "prices": "{}",
+            "growth_field": "",
+            "growth_reason": "",
+            "quote_currency": "",
+            "quote_date": "",
+            "growth_start": "",
+            "growth_end": "",
+            "period": "",
+        }
+        saved.extend(defaults.get(name) for name in columns[len(saved) :])
+        assert list(row)[1:-1] == saved
         for key in ("net_margin", "operating_margin", "growth"):
-            assert row[key] == raw[row["symbol"]][key], (row["symbol"], key)
+            # The old stored value remains intact. Verify that unsafe values
+            # are blank in the export instead of accepting them as facts.
+            if (
+                key == "growth"
+                and not raw[row["symbol"]].get("growth_field")
+                or key != "growth"
+                and row["revenue"] <= 0
+            ):
+                assert raw[row["symbol"]][key] is None
+            else:
+                assert row[key] == raw[row["symbol"]][key], (row["symbol"], key)
         count += 1
     assert count == len(raw)
     return figures
@@ -242,15 +341,26 @@ def verify_html(db, html, figures):
         assert dict(
             zip(data["dates"][item[1]], data["closes"][item[11]], strict=True)
         ) == raw.get("points", {})
-        assert item[12:] == [
+        assert item[12:14] == [
             raw.get("currency", row["quote_currency"]),
             raw.get("calendar", ""),
         ]
+        assert item[14] == row.get("growth_field", "")
+        for key, needle in (
+            ("stale_quotes", "Stale quote"),
+            ("split_like", "Possible split"),
+        ):
+            assert (needle in item[2]) == (key in row["quality"])
         if row["missing_sessions"] and any(raw.get("points", {}).values()):
             assert f"{row['missing_sessions']} missing sessions" in item[2]
+    for key, symbols in figures["quality"].items():
+        assert int(soup.select_one(f'#quality [data-quality="{key}"]').text) == len(
+            symbols
+        )
     rings = soup.select(".ring")
     assert len(rings) == len(figures["totals"])
     for ring in rings:
+        assert "share classes" in ring.find_parent("section").text
         code = ring.small.text.split()[0]
         assert ring.strong.text == display_amount(figures["totals"][code])
         keys = ring.find_parent("section").select(".key")
@@ -265,6 +375,8 @@ def verify_html(db, html, figures):
         (s, f"{rows[s]['growth']:+.1%}") for s in ranked
     ]
     brief = soup.select_one(".brief").text
+    expected_moves = sum(bool(move) for move in figures["market_moves"].values())
+    assert brief.count(" market value changed ") == min(2, expected_moves)
     counts = Counter(figures["summary"])
     if counts:
         for name, phrase in [

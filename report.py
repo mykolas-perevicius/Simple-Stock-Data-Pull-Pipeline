@@ -1,13 +1,14 @@
 """Build a portable page. All provider and input strings are escaped as text."""
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from html import escape
+from itertools import pairwise
 from pathlib import Path
 from string import Template
 
-from history import currency, percent
+from history import currency, for_display, percent
 
 COLORS = ["#b6a1ff", "#60dec5", "#ffbc7b", "#7cbcff", "#fa91bd"]
 
@@ -49,6 +50,7 @@ def sectors(code, rows):
         )
     return f"""<section><h2>Revenue by sector <em>{code}</em></h2>
     <p>Latest statements · Yahoo Finance · {dates(rows)}</p>
+    <p class="warn">Totals count symbols. Multiple share classes can count the same company more than once.</p>
     <div class="split"><div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true">{"".join(arcs)}</svg>
     <div><strong>{amount(total)}</strong><small>{code} total</small></div></div>
     <div class="legend">{"".join(legend)}</div></div></section>"""
@@ -80,7 +82,7 @@ def line(r, stamp):
         return f"{amount(value)} {escape(code or '—')}" if value is not None else "—"
 
     growth_date = (
-        f"{escape(r.growth_start)} → {escape(r.growth_end)}"
+        f"{escape(r.growth_field)} · {escape(r.growth_start)} → {escape(r.growth_end)}"
         if r.growth is not None
         else "—"
     )
@@ -115,6 +117,7 @@ def summary(stamp, records, previous):
             a.market_cap
             and a.market_cap > 0
             and b.market_cap is not None
+            and b.market_cap > 0
             and a.quote_date
             and b.quote_date > a.quote_date
             and currency(a.quote_currency)
@@ -136,33 +139,86 @@ def summary(stamp, records, previous):
     )
 
 
-def quality(row, stamp, prices=None):
-    flags = []
+def quality_groups(row, stamp, prices):
+    """Group observed issues. A split-like ratio does not establish a corporate action."""
     as_of = date.fromisoformat(stamp[:10])
+    flags = defaultdict(list)
     if (as_of - date.fromisoformat(row.statement_date)).days > 450:
-        flags.append("Late statement")
+        flags["other"].append("Late statement")
     if not currency(row.currency):
-        flags.append("Unknown statement currency")
+        flags["other"].append("Unknown statement currency")
+    if not any(prices.values()):
+        flags["missing_prices"].append("Missing prices")
+    else:
+        if not prices[max(prices)]:
+            flags["missing_prices"].append("Late prices")
+        if None in prices.values():
+            flags["missing_prices"].append(
+                f"{sum(v is None for v in prices.values())} missing sessions"
+            )
+        days = sorted(prices)
+        for left, right in pairwise(days):
+            a, b = prices[left], prices[right]
+            if not a or not b:
+                continue
+            ratio = max(a, b) / min(a, b)
+            if any(
+                factor * 0.97 <= ratio <= factor * 1.03 for factor in (2, 3, 4, 5, 10)
+            ):
+                flags["split_like"].append(
+                    f"Possible split · {ratio:.2f}× between {left} and {right}"
+                )
+    if row.quote_date and (
+        (prices and row.quote_date < max(prices))
+        or (not prices and (as_of - date.fromisoformat(row.quote_date)).days > 5)
+    ):
+        flags["stale_quotes"].append(f"Stale quote · {row.quote_date}")
+    blanks = flags["blanks"]
+    if row.market_cap is None:
+        blanks.append("Market value missing or nonpositive")
+    if not row.quote_date:
+        blanks.append("Quote date unavailable")
+    if not currency(row.quote_currency):
+        blanks.append("Quote currency missing or invalid")
+    if row.net_income is None:
+        blanks.append("Net income unavailable")
+    if row.revenue <= 0:
+        blanks.append("Margins omitted for nonpositive revenue")
+    else:
+        if row.net_margin is None:
+            blanks.append("Net margin needs net income")
+        if row.operating_margin is None:
+            blanks.append("Operating margin needs operating income")
+    if row.growth is None:
+        blanks.append(
+            "FY growth omitted · "
+            + (row.growth_reason or "comparable fiscal data unavailable")
+        )
+    return {name: issues for name, issues in flags.items() if issues}
+
+
+def quality(row, stamp, prices=None):
     if prices is None:
         prices = json.loads(row.prices).get("points", {})
-    if not any(prices.values()):
-        flags.append("Missing prices")
-    elif not prices[max(prices)]:
-        flags.append("Late prices")
-    if any(prices.values()) and None in prices.values():
-        flags.append(f"{sum(v is None for v in prices.values())} missing sessions")
-    if not row.quote_date or not currency(row.quote_currency) or row.market_cap is None:
-        flags.append("Incomplete quote")
-    elif (prices and row.quote_date < max(prices)) or (
-        not prices and (as_of - date.fromisoformat(row.quote_date)).days > 5
-    ):
-        flags.append("Late quote")
-    if None in (row.net_income, row.net_margin, row.operating_margin, row.growth):
-        flags.append("Missing financial data")
-    return " · ".join(flags)
+    return " · ".join(
+        text for group in quality_groups(row, stamp, prices).values() for text in group
+    )
 
 
-def compact(rows, stamp):
+def quality_summary(counts):
+    labels = {
+        "missing_prices": "Missing prices",
+        "stale_quotes": "Stale quotes",
+        "split_like": "Possible split ratios",
+        "blanks": "Fields left blank",
+    }
+    return "".join(
+        f'<div>{label}<strong data-quality="{key}">{counts[key]}</strong></div>'
+        for key, label in labels.items()
+    )
+
+
+def compact(rows, stamp, counts=None):
     """Share session dates and defer building table cells until they are visible."""
     calendars = {}
     closes = {}
@@ -171,6 +227,9 @@ def compact(rows, stamp):
     for row in rows:
         data = json.loads(row.prices)
         points = data.get("points", {})
+        issues = quality_groups(row, stamp, points)
+        if counts is not None:
+            counts.update(issues.keys())
         days = tuple(sorted(points))
         calendar = calendars.setdefault(days, len(calendars))
         values = tuple(points[d] for d in days)
@@ -181,7 +240,7 @@ def compact(rows, stamp):
 
         fields = (
             calendar,
-            quality(row, stamp, points),
+            " · ".join(text for group in issues.values() for text in group),
             row.sector,
             row.industry,
             (
@@ -200,6 +259,7 @@ def compact(rows, stamp):
             price_index,
             data.get("currency", row.quote_currency),
             data.get("calendar", ""),
+            row.growth_field,
         )
         items.append([row.symbol, details.setdefault(fields, len(details))])
     return json.dumps(
@@ -215,7 +275,12 @@ def compact(rows, stamp):
 
 def render(stamp, failed, records, previous=None, missing=()):
 
+    records = {s: for_display(r) for s, r in records.items()}
+    if previous:
+        previous = (*previous[:2], {s: for_display(r) for s, r in previous[2].items()})
     rows = list(records.values())
+    counts = Counter()
+    data = compact(rows, stamp, counts)
     groups = defaultdict(list)
     excluded = 0
     for r in rows:
@@ -239,7 +304,8 @@ def render(stamp, failed, records, previous=None, missing=()):
             f"<p class='warn'>{escape(s)} · Missing · {escape(reason)}</p>"
             for s, reason in missing
         ),
-        data=compact(rows, stamp),
+        data=data,
+        quality_counts=quality_summary(counts),
         visit=Path(__file__).with_name("visit.js").read_text(encoding="utf-8"),
         compare=Path(__file__).with_name("compare.js").read_text(encoding="utf-8"),
     )

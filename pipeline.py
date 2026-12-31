@@ -6,6 +6,7 @@ import json
 import sqlite3
 import time
 from contextlib import closing
+from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -45,6 +46,16 @@ def prepare(db, symbols, resume, fresh):
             if json.loads(previous[0]) != symbols:
                 raise ValueError(
                     "Checkpoint input differs. Use another output or --fresh"
+                )
+            started = db.execute(
+                "SELECT started FROM snapshots JOIN active ON id=run_id"
+            ).fetchone()[0]
+            age = datetime.fromisoformat(history.now()) - datetime.fromisoformat(
+                started
+            )
+            if not resume and age > timedelta(days=1):
+                raise ValueError(
+                    f"Unfinished snapshot started {started}, over 24 hours ago. Choose --resume to reuse it or --fresh to restart."
                 )
             if resume:
                 db.execute("DELETE FROM results WHERE error IS NOT NULL")
@@ -99,6 +110,8 @@ def run(db, symbols, args, fetch):
         else:
             rows[symbol] = json.loads(data)
 
+    if rows or failures:
+        print(f"Reusing checkpoint from snapshot started {fetch.as_of}", flush=True)
     print(f"Processing {len(symbols)} symbols, reusing {len(rows)} successes")
     for index, symbol in enumerate(symbols, 1):
         if symbol in rows or symbol in failures:
@@ -176,8 +189,7 @@ def main(argv=None):
         cmd.add_argument(
             "--database",
             type=Path,
-            default=Path("stocks.csv.sqlite3"),
-            help="Pipeline SQLite file",
+            help="SQLite file (default: --output path plus .sqlite3)",
         )
         if name == "report":
             cmd.add_argument(
@@ -188,6 +200,8 @@ def main(argv=None):
             )
     args = parser.parse_args(argv)
     if args.command:
+        args.database = args.database or Path(str(args.output) + ".sqlite3")
+        print(f"Reading {args.database}")
         try:
             with closing(
                 sqlite3.connect(args.database.resolve().as_uri() + "?mode=ro", uri=True)

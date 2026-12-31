@@ -27,6 +27,8 @@ class Stock(NamedTuple):
     annual_old: float | None = None
     annual_new: float | None = None
     prices: str = "{}"
+    growth_field: str = ""
+    growth_reason: str = ""
 
 
 def currency(code):
@@ -45,6 +47,9 @@ def start(db, reuse):
         if name not in fields:
             kind = "TEXT DEFAULT '{}'" if name == "prices" else "REAL"
             db.execute(f"ALTER TABLE history ADD COLUMN {name} {kind}")
+    for name in ("growth_field", "growth_reason"):
+        if name not in fields:
+            db.execute(f"ALTER TABLE history ADD COLUMN {name} TEXT DEFAULT ''")
     db.execute(
         "CREATE TABLE IF NOT EXISTS missing (run_id INTEGER,symbol TEXT,reason TEXT,PRIMARY KEY(run_id,symbol))"
     )
@@ -79,6 +84,28 @@ def finish(db, rows, failures):
     )
 
 
+def for_display(row):
+    """Apply the same safeguards to pre-upgrade snapshots without rewriting them."""
+    changes = {}
+    if row.quote_currency == "GBp":
+        changes["quote_currency"] = "GBP"
+    if row.market_cap is not None and row.market_cap <= 0:
+        changes["market_cap"] = None
+    if row.revenue <= 0:
+        changes.update(net_margin=None, operating_margin=None)
+    if row.growth is not None and row.growth_field not in (
+        "TotalRevenue",
+        "OperatingRevenue",
+    ):
+        changes.update(
+            growth=None,
+            growth_start="",
+            growth_end="",
+            growth_reason="revenue field not recorded",
+        )
+    return row._replace(**changes) if changes else row
+
+
 def latest(db, limit=2):
     runs = []
     for key, stamp, failed in db.execute(
@@ -88,7 +115,9 @@ def latest(db, limit=2):
         records = db.execute(
             "SELECT * FROM history WHERE run_id=? ORDER BY symbol", (key,)
         )
-        runs.append((stamp, failed, {row[1]: Stock(*row[1:]) for row in records}))
+        runs.append(
+            (stamp, failed, {row[1]: for_display(Stock(*row[1:])) for row in records})
+        )
     if not runs:
         raise ValueError("No completed snapshots. Run the pipeline first.")
     return runs
